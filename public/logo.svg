@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="270 190 1390 1540" role="img" aria-label="Sopafe">
+<path d="M1345 418H741A382.5 382.5 0 0 0 741 1183H1080" fill="none" stroke="#000" stroke-width="133"/>
+<path d="M755 800H1190A383 383 0 0 1 1190 1566H435" fill="none" stroke="#000" stroke-width="133"/>
+<path d="M1345 215L1637 418L1345 622Z" fill="#000" stroke="#000" stroke-width="28" stroke-linejoin="round"/>
+<circle cx="755" cy="800" r="143" fill="#000"/>
+<circle cx="435" cy="1565" r="143" fill="#000"/>
+<circle cx="1177" cy="1183" r="103" fill="none" stroke="#000" stroke-width="77"/>
+</svg>
