@@ -34,9 +34,7 @@ function ShapeIcon({ type }: { type: StepType }) {
 
 export default function StepsPanel({ sop, selectedId, onSelect, readOnly = false }: { sop: Sop; selectedId: string | null; onSelect: (id: string | null) => void; readOnly?: boolean }) {
   const apply = useSopStore((s) => s.apply);
-  const [announce, setAnnounce] = useState("");
   const [confirmActor, setConfirmActor] = useState<string | null>(null);
-  const [drag, setDrag] = useState<{ id: string | null; over: string | null; after: boolean }>({ id: null, over: null, after: false });
 
   /** Urungkan hanya bila tidak ada perubahan lain sesudahnya; selain itu arahkan ke Ctrl+Z. */
   const toastUndo = (text: string, after: Sop) => {
@@ -60,30 +58,6 @@ export default function StepsPanel({ sop, selectedId, onSelect, readOnly = false
     onSelect(null);
     const after = useSopStore.getState().sop;
     if (after) toastUndo(`Langkah ${i + 1} dihapus.`, after);
-  };
-
-  const moveBy = (id: string, dir: -1 | 1) => {
-    if (readOnly) return;
-    const cur = useSopStore.getState().sop;
-    if (!cur) return;
-    const i = cur.steps.findIndex((x) => x.id === id);
-    const j = i + dir;
-    if (i < 0 || j < 0 || j >= cur.steps.length) return;
-    apply((c) => ops.moveStep(c, id, dir));
-    setAnnounce(`Langkah dipindah ke posisi ${j + 1} dari ${cur.steps.length}.`);
-  };
-
-  const dropOn = (targetId: string, after: boolean) => {
-    const cur = useSopStore.getState().sop;
-    const dragId = drag.id;
-    setDrag({ id: null, over: null, after: false });
-    if (!cur || !dragId || dragId === targetId || readOnly) return;
-    const from = cur.steps.findIndex((x) => x.id === dragId);
-    const t = cur.steps.findIndex((x) => x.id === targetId);
-    const ins = t + (after ? 1 : 0);
-    const to = from < ins ? ins - 1 : ins;
-    apply((c) => ops.moveStepTo(c, dragId, to));
-    setAnnounce(`Langkah dipindah ke posisi ${to + 1} dari ${cur.steps.length}.`);
   };
 
   const askRemoveActor = (id: string) => {
@@ -145,10 +119,10 @@ export default function StepsPanel({ sop, selectedId, onSelect, readOnly = false
 
       {/* ---- langkah ---- */}
       <h2 className="text-xl font-semibold">Langkah</h2>
-      <p className="pb-2 text-xs text-muted">Tulis uraian tiap langkah; flowchart mengikuti. Enter menambah langkah di bawahnya, Alt+↑/↓ memindahkan, atau seret gagangnya. Langkah yang disisipkan tersambung otomatis di antara dua langkah.</p>
+      <p className="pb-2 text-xs text-muted">Tulis uraian tiap langkah; flowchart mengikuti. Enter menambah langkah di bawahnya. Langkah yang disisipkan tersambung otomatis di antara dua langkah.</p>
       <ol aria-label="Daftar langkah" className="border-t border-ink">
         {sop.steps.map((s, i) => (
-          <StepRow key={s.id} sop={sop} step={s} index={i} selected={selectedId === s.id} onSelect={onSelect} onInsert={insert} onDuplicate={duplicate} onRemove={removeStepWithUndo} onMove={moveBy} drag={drag} setDrag={setDrag} onDrop={dropOn} readOnly={readOnly} />
+          <StepRow key={s.id} sop={sop} step={s} index={i} selected={selectedId === s.id} onSelect={onSelect} onInsert={insert} onDuplicate={duplicate} onRemove={removeStepWithUndo} readOnly={readOnly} />
         ))}
       </ol>
       {sop.steps.length === 0 && (
@@ -164,7 +138,6 @@ export default function StepsPanel({ sop, selectedId, onSelect, readOnly = false
           <button key={t} className="btn" disabled={readOnly} onClick={() => append(t)}>{STEP_TYPE_LABEL[t]}</button>
         ))}
       </div>
-      <p className="sr-only" role="status" aria-live="polite">{announce}</p>
       <ConfirmDialog
         open={confirmActor !== null}
         title={`Hapus pelaksana “${sop.actors.find((a) => a.id === confirmActor)?.name || "tanpa nama"}”?`}
@@ -181,16 +154,12 @@ export default function StepsPanel({ sop, selectedId, onSelect, readOnly = false
 /** Kolom Mutu baku di dokumen: Kelengkapan, Waktu, Output, Keterangan. Waktu hanya untuk Proses dan Keputusan. */
 const MUTU = [["completeness", "Kelengkapan"], ["output", "Output"], ["note", "Keterangan"]] as const;
 
-function StepRow({ sop, step: s, index, selected, onSelect, onInsert, onDuplicate, onRemove, onMove, drag, setDrag, onDrop, readOnly }: {
+function StepRow({ sop, step: s, index, selected, onSelect, onInsert, onDuplicate, onRemove, readOnly }: {
   sop: Sop; step: Step; index: number; selected: boolean;
   onSelect: (id: string | null) => void;
   onInsert: (afterId: string, type: StepType) => void;
   onDuplicate: (id: string) => void;
   onRemove: (id: string) => void;
-  onMove: (id: string, dir: -1 | 1) => void;
-  drag: { id: string | null; over: string | null; after: boolean };
-  setDrag: (d: { id: string | null; over: string | null; after: boolean }) => void;
-  onDrop: (targetId: string, after: boolean) => void;
   readOnly: boolean;
 }) {
   const apply = useSopStore((st) => st.apply);
@@ -216,42 +185,17 @@ function StepRow({ sop, step: s, index, selected, onSelect, onInsert, onDuplicat
 
   const onTextKey = (e: React.KeyboardEvent) => {
     if (readOnly || e.nativeEvent.isComposing) return;
-    if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
-      e.preventDefault();
-      onMove(s.id, e.key === "ArrowUp" ? -1 : 1);
-      focusLater(s.id);
-    } else if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+    if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
       if (s.type !== "end") onInsert(s.id, "process");
     }
   };
 
-  const dropClass = drag.over === s.id && drag.id !== s.id ? (drag.after ? "step-drop-after" : "step-drop-before") : "";
-
   return (
     <li id={`step-${s.id}`} aria-label={`Langkah ${n}`} onFocusCapture={() => onSelect(s.id)} onClick={() => onSelect(s.id)}
-      onDragOver={(e) => {
-        if (!drag.id) return;
-        e.preventDefault();
-        const r = e.currentTarget.getBoundingClientRect();
-        const after = e.clientY > r.top + r.height / 2;
-        if (drag.over !== s.id || drag.after !== after) setDrag({ ...drag, over: s.id, after });
-      }}
-      onDrop={(e) => {
-        if (!drag.id) return;
-        e.preventDefault();
-        onDrop(s.id, drag.after);
-      }}
-      className={cx("group relative grid gap-y-2 border-b border-b-line py-2 pr-2 pl-2 hover:bg-action-soft/60", selected && "bg-action-soft", drag.id === s.id && "opacity-50", dropClass)}>
-      {/* baris ringkas: gagang, nomor, bentuk, uraian, pelaksana, waktu */}
+      className={cx("group relative grid gap-y-2 border-b border-b-line py-2 pr-2 pl-2 hover:bg-action-soft/60", selected && "bg-action-soft")}>
+      {/* baris ringkas: nomor, bentuk, uraian, pelaksana, waktu */}
       <div className="flex flex-wrap items-start gap-x-2 gap-y-2">
-        <button type="button" className="btn btn-quiet h-8 min-h-0 w-6 cursor-grab px-0 text-muted no-underline" draggable={!readOnly} disabled={readOnly}
-          aria-label={`Pindahkan langkah ${n}. Seret, atau tekan Alt+Panah atas atau bawah.`} title="Seret untuk mengurutkan (Alt+↑/↓)"
-          onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", s.id); setDrag({ id: s.id, over: null, after: false }); }}
-          onDragEnd={() => setDrag({ id: null, over: null, after: false })}
-          onKeyDown={(e) => { if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); onMove(s.id, e.key === "ArrowUp" ? -1 : 1); } }}>
-          <svg width="12" height="16" viewBox="0 0 12 16" fill="currentColor" aria-hidden><circle cx="3" cy="3" r="1.4" /><circle cx="9" cy="3" r="1.4" /><circle cx="3" cy="8" r="1.4" /><circle cx="9" cy="8" r="1.4" /><circle cx="3" cy="13" r="1.4" /><circle cx="9" cy="13" r="1.4" /></svg>
-        </button>
         <div className="w-6 shrink-0 pt-1 text-center text-lg font-semibold leading-6">{n}</div>
         <span className="mt-1.5 shrink-0 text-muted" role="img" aria-label={STEP_TYPE_LABEL[s.type]} title={STEP_TYPE_LABEL[s.type]}><ShapeIcon type={s.type} /></span>
         <div className="min-w-[12rem] flex-1">
@@ -354,8 +298,6 @@ function StepRow({ sop, step: s, index, selected, onSelect, onInsert, onDuplicat
           </details>
 
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`Aksi langkah ${n}`}>
-            <button className="btn" disabled={readOnly || index === 0} onClick={() => onMove(s.id, -1)}>Naikkan</button>
-            <button className="btn" disabled={readOnly || index === sop.steps.length - 1} onClick={() => onMove(s.id, 1)}>Turunkan</button>
             <button className="btn" disabled={readOnly} onClick={() => onDuplicate(s.id)}>Duplikat</button>
             <span className="flex-1" />
             <button className="btn btn-danger" disabled={readOnly} onClick={() => onRemove(s.id)}>Hapus langkah</button>

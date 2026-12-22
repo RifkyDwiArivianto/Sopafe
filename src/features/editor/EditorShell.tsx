@@ -401,7 +401,7 @@ export default function EditorShell({ id }: { id: string }) {
         userInitials={userInitials}
         decisionForMe={isDecider}
         userName={account?.name ?? ""}
-        userUnit={account ? accountUnitName(account) : ""}
+        userUnit={account?.title ?? ""} 
         auditLog={workspace.audit.filter((e) => e.docId === id)}
       />
 
@@ -462,7 +462,6 @@ export default function EditorShell({ id }: { id: string }) {
                   <span className="max-w-[10rem] truncate">{draftChipLabel}</span>
                   <IconChevron dir="down" size={12} />
                 </button>
-                {waitingFor && <span className="hidden max-w-[12rem] truncate text-xs text-muted xl:inline">{waitingFor}</span>}
               </>
             )}
             {/* Status simpan hanya untuk pembaca layar. Kegagalan tampil sebagai pesan galat di bawah topbar. */}
@@ -488,18 +487,12 @@ export default function EditorShell({ id }: { id: string }) {
                 )}
               </span>
             )}
-            {sop.status !== "draft" && (
-              <span className="hidden rounded-full bg-decision-soft px-2.5 py-1 text-xs font-semibold text-decision sm:inline-flex">
-                {DOC_STATUS_LABEL[sop.status]}
-                {pending ? ` · menunggu ${pending.accountId === account?.id ? "Anda" : pending.name}` : " · terkunci"}
-              </span>
-            )}
 
             <div className="flex shrink-0 items-center gap-2">
 
               {canShare(docRecord, account) && (
                 <button type="button" className="btn min-h-9 px-3 text-sm" onClick={() => setOverlay("share")}>
-                  Tim &amp; Akses{docRecord ? ` · ${docRecord.shares.length} orang` : ""}
+                  Bagikan
                 </button>
               )}
 
@@ -568,7 +561,7 @@ export default function EditorShell({ id }: { id: string }) {
                 ? "SOP ini sudah terbit dan tidak bisa disunting. Untuk mengubahnya, buat versi baru dari tab Pengesahan dan revisi."
                 : sop.status === "obsolete"
                   ? "SOP ini tidak berlaku lagi dan tidak bisa disunting."
-                  : "SOP sedang dalam proses persetujuan, jadi isinya terkunci."}
+                  : `SOP sedang dalam proses persetujuan, jadi isinya terkunci.${pending ? ` Menunggu ${pending.accountId === account?.id ? "Anda" : pending.name}.` : ""}`}
             </p>
             {(sop.status === "review" || sop.status === "approved") && account?.id === ownerAccountId && (
               <button type="button" className="btn min-h-9 text-sm" onClick={handlers.withdraw}>

@@ -191,3 +191,11 @@ export const IconClose = () => (
     <path d="M4 4l8 8M12 4l-8 8" />
   </svg>
 );
+
+/** Panah ke kedua sisi di antara dua garis tepi: "muat ke lebar panel". */
+export const IconFitWidth = () => (
+  <svg {...sm}>
+    <path d="M2.5 3v10M13.5 3v10" />
+    <path d="M5.5 8h5M5.5 8l1.8-1.8M5.5 8l1.8 1.8M10.5 8l-1.8-1.8M10.5 8l-1.8 1.8" />
+  </svg>
+);

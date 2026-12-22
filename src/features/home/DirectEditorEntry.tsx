@@ -8,6 +8,7 @@ import { pickStartDoc } from "@/store/access";
 import { dataAccess } from "@/store/dataAccess";
 import { createBlankSopId } from "@/store/persistence";
 import { useSession } from "@/store/useSession";
+import LoadingScreen from "@/features/brand/LoadingScreen";
 
 export default function DirectEditorEntry() {
   const router = useRouter();
@@ -44,8 +45,7 @@ export default function DirectEditorEntry() {
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-2 p-8 text-muted">
-      <h1 className="sr-only">Sopafe</h1>
-      <p role="status">Membuka editor…</p>
+      <LoadingScreen label="Membuka editor…" />
     </main>
   );
 }

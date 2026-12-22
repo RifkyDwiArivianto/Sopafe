@@ -108,9 +108,12 @@ export default function ShareDialog({ currentSopTitle, accountName, accountId, d
         {shares.map((s) => (
           <div key={s.id} className="pop-row">
             <span className="sb-av">{s.initials}</span>
-            <span className="min-w-0 flex-1 truncate font-medium">
-              {s.name}
-              {s.accountId && isInactiveAccount(s.accountId) && <span className="ml-1.5 text-xs font-normal text-muted">· nonaktif</span>}
+            <span className="min-w-0 flex-1 leading-tight" title={s.name}>
+              <span className="block truncate font-medium">{s.name}</span>
+              <span className="block truncate text-xs text-muted">
+                {accountById(s.accountId)?.title}
+                {s.accountId && isInactiveAccount(s.accountId) && " · nonaktif"}
+              </span>
             </span>
             <div className="ml-auto flex items-center gap-1">
               {(() => {

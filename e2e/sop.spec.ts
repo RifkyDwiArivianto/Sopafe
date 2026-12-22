@@ -25,6 +25,7 @@ test("buat SOP dari template, ubah satu langkah, muat ulang, buka pratinjau ceta
 });
 
 test("pemeriksa kelengkapan: masalah ditampilkan, bisa dibuka, dan cetak butuh konfirmasi", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 }); // di bawah 1600px Prosedur memakai rail tanpa menu halaman
   await page.addInitScript(() => {
     (window as unknown as { __printed: number }).__printed = 0;
     window.print = () => { (window as unknown as { __printed: number }).__printed++; };
@@ -49,7 +50,8 @@ test("pemeriksa kelengkapan: masalah ditampilkan, bisa dibuka, dan cetak butuh k
   await page.getByRole("button", { name: "Cetak tetap" }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __printed: number }).__printed)).toBe(1);
 
-  await panel.getByRole("button", { name: "Buka" }).first().click();
+  // tombol temuan kini berlabel Isi, Pilih, atau Perbaiki; pilih temuan cabang karena ia mengarah ke Prosedur
+  await panel.getByRole("listitem").filter({ hasText: "cabang yang belum diarahkan" }).first().getByRole("button").click();
   await expect(page.locator("#sidebar").getByRole("button", { name: /^Prosedur/ })).toHaveAttribute("aria-current", "page");
 });
 

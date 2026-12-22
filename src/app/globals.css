@@ -320,6 +320,98 @@ textarea.field {
   --mu: #aeb6d8;
 }
 
+/* ---------- tema Luar angkasa: sidebar + topbar, isi konten tidak diubah ---------- */
+.app-root[data-sidebar-theme="space"] .side::before,
+.app-root[data-sidebar-theme="space"] .side::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* bintang kecil, diam */
+.app-root[data-sidebar-theme="space"] .side::before {
+  background-image:
+    radial-gradient(1px 1px at 18px 32px, #fff 50%, transparent 100%),
+    radial-gradient(1px 1px at 96px 14px, rgb(255 255 255 / 0.6) 50%, transparent 100%),
+    radial-gradient(1px 1px at 142px 118px, #cfe0ff 50%, transparent 100%),
+    radial-gradient(1px 1px at 52px 176px, rgb(255 255 255 / 0.5) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 118px 214px, #fff 50%, transparent 100%);
+  background-size: 167px 241px;
+  opacity: 0.55;
+}
+/* bintang lebih terang, berkelip pelan */
+.app-root[data-sidebar-theme="space"] .side::after {
+  background-image:
+    radial-gradient(2px 2px at 64px 88px, #fff 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 196px 246px, #8fb0ff 50%, transparent 100%),
+    radial-gradient(2px 2px at 232px 52px, #ffe9b8 50%, transparent 100%);
+  background-size: 271px 337px;
+  animation: twinkle 5s ease-in-out infinite alternate;
+}
+@keyframes twinkle {
+  from { opacity: 0.25; }
+  to { opacity: 0.9; }
+}
+.side-mobile {
+  position: relative;
+  z-index: 1;
+}
+
+.app-root[data-sidebar-theme="space"] .top-bar {
+  color: #fff;
+  background-color: var(--sb);
+  background-image:
+    radial-gradient(1px 1px at 40px 9px, rgb(255 255 255 / 0.7) 50%, transparent 100%),
+    radial-gradient(1px 1px at 173px 41px, rgb(207 224 255 / 0.6) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 281px 17px, rgb(255 255 255 / 0.5) 50%, transparent 100%);
+  background-size: 331px 53px;
+  box-shadow: 0 1px 0 var(--sel);
+}
+.app-root[data-sidebar-theme="space"] .top-bar a,
+.app-root[data-sidebar-theme="space"] .top-bar h1,
+.app-root[data-sidebar-theme="space"] .top-bar h1 input {
+  color: #fff;
+}
+.app-root[data-sidebar-theme="space"] .top-bar h1 input:focus {
+  color: var(--color-ink);
+}
+.app-root[data-sidebar-theme="space"] .top-bar h1 input::placeholder,
+.app-root[data-sidebar-theme="space"] .top-bar .text-muted:not(.rounded-full) {
+  color: var(--mu);
+}
+.app-root[data-sidebar-theme="space"] .top-bar :focus-visible {
+  outline-color: var(--hi);
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-root .side::after { animation: none !important; }
+}
+@media (min-width: 1024px) {
+  .app-root[data-sidebar-theme="space"] .top-bar {
+    box-shadow: none; /* garis bawah dilepas supaya tidak memotong lengkungan */
+  }
+  .app-root[data-sidebar-theme="space"] .top-bar::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 20px;
+    height: 20px;
+    background: radial-gradient(circle at 100% 100%, transparent 19.5px, var(--sb) 20px);
+    pointer-events: none;
+  }
+}
+/* tombol topbar versi gelap */
+.app-root[data-sidebar-theme="space"] .top-bar .btn:not(.btn-primary) {
+  color: var(--lt);
+  background: var(--sb2);
+  border: 1px solid rgb(143 176 255 / 0.25);
+}
+.app-root[data-sidebar-theme="space"] .top-bar .btn:not(.btn-primary):hover:not(:disabled) {
+  color: #fff;
+  background: var(--sel);
+  border-color: var(--hi);
+}
+
 .side {
   display: flex;
   background: var(--sb);
@@ -1537,13 +1629,6 @@ textarea.autogrow {
   max-height: 160px;
   resize: none;
 }
-.step-drop-before {
-  box-shadow: inset 0 3px 0 0 var(--color-action);
-}
-.step-drop-after {
-  box-shadow: inset 0 -3px 0 0 var(--color-action);
-}
-
 /* ---- batch 3: pratinjau kertas ---- */
 .sop-basis-row[data-active] {
   background: var(--color-action-soft);

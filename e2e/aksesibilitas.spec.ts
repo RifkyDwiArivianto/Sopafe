@@ -27,6 +27,8 @@ for (const v of VIEWPORTS) {
     test("semua layar bebas pelanggaran axe (WCAG 2.1 AA) dan tidak melebar ke samping", async ({ page }) => {
       for (const path of ["/", "/template/surat-desa"]) {
         await page.goto(path);
+        // "/" menampilkan layar muat dulu, lalu pindah ke /masuk; tunggu halaman akhirnya sebelum dipindai
+        if (path === "/") await expect(page.getByLabel("Email")).toBeVisible();
         const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "best-practice"]).analyze();
         expect(r.violations.map((x) => x.id), path).toEqual([]);
         await noHorizontalOverflow(page);
@@ -73,13 +75,14 @@ test.describe("HP 375px", () => {
 test.describe("keyboard dan panduan", () => {
   test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
   test("tautan lewati, panah pada tab, dan panduan tampil sekali", async ({ page }) => {
-    await startFromTemplate(page, "surat-desa", { panduan: false });
-
-    // panduan pembukaan pertama (dialog modal "Tiga langkah awal")
+    // panduan muncul pada pembukaan editor pertama, yaitu tepat setelah masuk
+    await masuk(page, "Rina Maharani", { panduan: false });
     await expect(panduan(page)).toBeVisible();
     await panduan(page).getByRole("button", { name: "Mengerti" }).click();
     await expect(panduan(page)).toBeHidden();
-    await page.reload();
+    await page.goto("/template/surat-desa");
+    await page.getByRole("button", { name: "Pakai template ini" }).click();
+    await expect(page).toHaveURL(/\/editor\/sop_/);
     await expect(page.getByRole("tab", { name: "Prosedur" })).toBeVisible();
     await expect(panduan(page)).toBeHidden();
 
@@ -102,11 +105,11 @@ test.describe("keyboard dan panduan", () => {
   });
 
   test("undo dengan pintasan keyboard saat fokus di luar kolom isian", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 }); // di bawah 768px editor hanya bisa dibaca
     await startFromTemplate(page);
-    await page.getByRole("button", { name: "Mengerti" }).click();
     await bukaTab(page, "Prosedur");
-    await page.getByLabel("Uraian kegiatan").first().click(); // membuka pengaturan langkah 1
-    await page.getByRole("button", { name: "Hapus", exact: true }).first().click();
+    await page.getByLabel(/Uraian langkah \d+/).first().click(); // membuka pengaturan langkah 1
+    await page.getByRole("button", { name: "Hapus langkah" }).first().click();
     await expect(page.locator('ol[aria-label="Daftar langkah"] > li')).toHaveCount(9);
     await page.locator("main").press("Control+z");
     await expect(page.locator('ol[aria-label="Daftar langkah"] > li')).toHaveCount(10);
@@ -133,6 +136,8 @@ test.describe("sidebar", () => {
   });
 
   test("menu halaman kerja menandai halaman aktif", async ({ page }) => {
+    // di bawah 1600px halaman Prosedur memakai rail ikon tanpa menu halaman
+    await page.setViewportSize({ width: 1600, height: 900 });
     await startFromTemplate(page);
     const nav = page.locator("#sidebar");
     await bukaTab(page, "Prosedur");

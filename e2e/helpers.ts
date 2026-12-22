@@ -1,9 +1,8 @@
 import { expect, type Page } from "@playwright/test";
 
-/** Membuka dialog Pengaturan lewat menu pengguna di kiri bawah sidebar. */
+/** Membuka dialog Pengaturan lewat blok pengguna di kiri bawah sidebar. */
 export async function bukaPengaturan(page: Page) {
-  await page.locator("#sidebar").getByRole("button", { name: "Menu pengguna" }).click();
-  await page.getByRole("group", { name: "Menu pengguna" }).getByRole("button", { name: "Pengaturan" }).click();
+  await page.locator("#sidebar").getByRole("button", { name: "Pengaturan" }).click();
 }
 
 /** Kredensial akun simulasi yang dibuat oleh scripts/seed-demo.mjs untuk database uji. */
@@ -64,9 +63,9 @@ export async function bukaTab(page: Page, nama: string) {
   await nav.click();
 }
 
-/** Panduan awal adalah dialog modal "Tiga langkah awal". Di layar dengan pratinjau ada tombol "Mengerti" lain
+/** Panduan awal adalah dialog modal "Panduan penggunaan". Di layar dengan pratinjau ada tombol "Mengerti" lain
  *  (pengingat penanda isian), jadi tombolnya selalu dicari di dalam dialog agar tidak ambigu. */
-export const panduan = (page: Page) => page.getByRole("dialog", { name: "Tiga langkah awal" });
+export const panduan = (page: Page) => page.getByRole("dialog", { name: "Panduan penggunaan" });
 
 /** Tutup panduan bila muncul (maks. 3 detik). Tidak gagal bila panduan memang tidak tampil. */
 export async function tutupPanduan(page: Page) {

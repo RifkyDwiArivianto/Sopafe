@@ -201,9 +201,9 @@ export function layout(sop: Sop, opts: LayoutOptions = {}): Layout {
   const rowCount = sop.steps.length ? Math.max(...rowOf.values()) + 1 : 0;
   const rows: Layout["rows"] = [];
   let top = headerH;
-  /* simbol berteks di dokumen cetak: baris minimal setinggi simbol tertinggi di baris itu ditambah ruang napas */
+  /* simbol berteks di dokumen cetak: baris minimal setinggi simbol tertinggi di baris itu ditambah ruang napas; ruang itu harus cukup untuk saluran panah (6px dari garis baris) ditambah batang dan kepala panah (~10px) */
   const needed: number[] = Array(rowCount).fill(0);
-  if (opts.labeled || opts.tall) for (const s of sop.steps) needed[rowOf.get(s.id) ?? 0] = Math.max(needed[rowOf.get(s.id) ?? 0], heightOf.get(s.id)! + (opts.tall ? 40 : 14));
+  if (opts.labeled || opts.tall) for (const s of sop.steps) needed[rowOf.get(s.id) ?? 0] = Math.max(needed[rowOf.get(s.id) ?? 0], heightOf.get(s.id)! + (opts.tall ? 40 : 34));
   for (let r = 0; r < rowCount; r++) {
     const height = Math.max(minRow, opts.rowHeights?.[r] ?? 0, needed[r]);
     rows.push({ top, height });

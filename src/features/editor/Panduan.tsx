@@ -20,7 +20,6 @@ const PINTASAN: [string, string][] = [
   ["Tutup popup atau dialog", "Esc"],
   ["Simpan nama folder atau draf", "Enter"],
   ["Di uraian langkah: tambah langkah di bawahnya", "Enter"],
-  ["Di uraian langkah: pindahkan langkah ke atas atau bawah", "Alt ↑ / ↓"],
   ["Di kolom komentar: kirim komentar", "Ctrl Enter"],
 ];
 
@@ -60,7 +59,6 @@ const BAGIAN: Bagian[] = [
         <Ul>
           <li><B>Pelaksana</B>: satu pelaksana = satu lajur. Menghapus pelaksana yang masih dipakai memindahkan langkahnya ke lajur sebelahnya; bisa diurungkan dengan <Kbd>Ctrl Z</Kbd>.</li>
           <li><B>Langkah</B>: tulis kegiatan lalu tekan <Kbd>Enter</Kbd> untuk menambah langkah di bawahnya. Langkah yang disisipkan tersambung otomatis di antara dua langkah.</li>
-          <li>Ubah urutan dengan menyeret gagang di kiri, atau <Kbd>Alt ↑ / ↓</Kbd>. Tersedia juga Naikkan, Turunkan, Duplikat, dan Hapus langkah.</li>
           <li><B>Jenis langkah</B>: Mulai, Proses, Keputusan, Dokumen, dan Selesai. Langkah Selesai tidak punya langkah berikutnya.</li>
           <li><B>Keputusan</B> wajib punya minimal dua cabang dan tiap cabang diberi label, misalnya Ya dan Tidak.</li>
           <li><B>Waktu</B> wajib diisi untuk langkah Proses dan Keputusan, misalnya &ldquo;1 hari kerja&rdquo;. Kelengkapan, Output, dan Keterangan (Mutu baku) opsional.</li>

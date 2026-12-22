@@ -122,23 +122,6 @@ export const addBranch = (sop: Sop, id: string): Sop =>
 export const removeBranch = (sop: Sop, id: string, index: number): Sop =>
   mapStep(sop, id, (s) => (s.next.length <= 2 ? s : { ...s, next: s.next.filter((_, i) => i !== index) }));
 
-export function moveStep(sop: Sop, id: string, dir: -1 | 1): Sop {
-  const i = sop.steps.findIndex((s) => s.id === id);
-  return { ...sop, steps: swap(sop.steps, i, i + dir) };
-}
-
-/** Memindahkan langkah ke posisi akhir `toIndex` (0 = paling atas). Dipakai seret-dan-lepas. */
-export function moveStepTo(sop: Sop, id: string, toIndex: number): Sop {
-  const from = sop.steps.findIndex((s) => s.id === id);
-  if (from < 0) return sop;
-  const to = Math.max(0, Math.min(sop.steps.length - 1, toIndex));
-  if (to === from) return sop;
-  const steps = [...sop.steps];
-  const [moved] = steps.splice(from, 1);
-  steps.splice(to, 0, moved);
-  return { ...sop, steps };
-}
-
 export function duplicateStep(sop: Sop, id: string): { sop: Sop; id: string } {
   const i = sop.steps.findIndex((s) => s.id === id);
   if (i < 0) return { sop, id };

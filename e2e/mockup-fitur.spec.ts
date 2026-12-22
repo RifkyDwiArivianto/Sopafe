@@ -48,8 +48,8 @@ test("fitur adaptasi mockup: pill sidebar, berkas & folder, draf & versi, koment
   await page.keyboard.press("Escape");
   await expect(filesDlg).toBeHidden();
 
-  // 4. Dialog Tim & Akses terbuka dan bisa ditutup
-  await page.getByRole("button", { name: "Tim & Akses" }).click();
+  // 4. Dialog Bagikan terbuka dan bisa ditutup
+  await page.getByRole("button", { name: "Bagikan", exact: true }).click();
   const shareDlg = page.getByRole("dialog", { name: /Bagikan/ });
   await expect(shareDlg).toBeVisible();
   await shareDlg.getByRole("button", { name: "Selesai" }).click();

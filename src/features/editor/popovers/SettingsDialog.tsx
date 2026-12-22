@@ -11,7 +11,7 @@ import AccountManager from "./AccountManager";
 import OrphanDocs from "./OrphanDocs";
 
 const SETTINGS_TABS = [
-  { id: "appearance", label: "Tema aplikasi", description: "Atur tampilan sidebar aplikasi." },
+  { id: "appearance", label: "Tema aplikasi", description: "Atur tampilan bingkai aplikasi." },
   { id: "account", label: "Akun", description: "Kelola sesi masuk dan akun aplikasi." },
   { id: "data", label: "Data", description: "Cadangkan atau muat isi SOP." },
   { id: "shortcuts", label: "Pintasan", description: "Lihat tombol cepat untuk tindakan umum dan buka panduan penggunaan." },
@@ -85,7 +85,6 @@ export default function SettingsDialog({
 
   const stepShortcuts: [string, string][] = [
     ["Tambah langkah di bawahnya", "Enter"],
-    ["Pindahkan langkah ke atas atau bawah", "Alt ↑ / ↓"],
   ];
 
   const shortcutRow = ([label, keys]: [string, string]) => (
@@ -241,9 +240,9 @@ export default function SettingsDialog({
 
         {tab === "appearance" && (
           <div>
-            <h3 className="text-sm font-semibold">Tema sidebar</h3>
+            <h3 className="text-sm font-semibold">Tema aplikasi</h3>
             <p className="mb-3 mt-1 text-xs text-muted">
-              Tema hanya mengubah warna dan hiasan panel navigasi, bukan tampilan dokumen yang dicetak.
+              Tema mengubah sidebar dan bar atas. Isi halaman dan dokumen tetap sama.
             </p>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {themes.map((t) => {
