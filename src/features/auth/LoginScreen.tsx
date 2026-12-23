@@ -4,6 +4,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/store/useSession";
 import { LogoMark } from "@/features/brand/Logo";
+import DemoAccounts from "./DemoAccounts";
+
+const IS_DEMO = process.env.NEXT_PUBLIC_DEMO === "1";
 
 const HIGHLIGHTS = [
   "Susun langkah, flowchart swimlane ikut tergambar",
@@ -74,7 +77,7 @@ export default function LoginScreen() {
 
           <header>
             <h1 className="serif text-3xl font-semibold">Masuk ke Sopafe</h1>
-            <p className="mt-2 text-muted">Gunakan akun yang dibuat oleh administrator.</p>
+            <p className="mt-2 text-muted">{IS_DEMO ? "Ini versi demo. Pakai salah satu akun di bawah." : "Gunakan akun yang dibuat oleh administrator."}</p>
           </header>
 
           {!ready || account ? (
@@ -119,9 +122,19 @@ export default function LoginScreen() {
             </p>
           )}
 
-          <p className="mt-6 border-t border-line pt-4 text-sm text-muted">
-            Belum punya akun atau lupa kata sandi? Hubungi administrator. Kata sandi hanya bisa diatur ulang oleh administrator.
-          </p>
+          {IS_DEMO && ready && !account ? (
+            <DemoAccounts
+              onPick={(nextEmail, nextPassword) => {
+                setEmail(nextEmail);
+                setPassword(nextPassword);
+                setError(null);
+              }}
+            />
+          ) : (
+            <p className="mt-6 border-t border-line pt-4 text-sm text-muted">
+              Belum punya akun atau lupa kata sandi? Hubungi administrator. Kata sandi hanya bisa diatur ulang oleh administrator.
+            </p>
+          )}
         </div>
       </div>
     </main>

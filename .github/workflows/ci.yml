@@ -19,7 +19,4 @@ jobs:
       - run: npm run build
         env:
           SESSION_SECRET: ci-only-placeholder-value-at-least-32-chars
-          DB_HOST: 127.0.0.1
-          DB_NAME: ci
-          DB_USER: ci
-          DB_PASSWORD: ci
+          DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci

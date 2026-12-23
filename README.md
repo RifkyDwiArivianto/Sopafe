@@ -6,7 +6,7 @@
 
 Aplikasi web untuk menyusun SOP langkah demi langkah. Dari satu data SOP, aplikasi menghasilkan flowchart swimlane dan dokumen A4 siap cetak/PDF, lengkap dengan alur persetujuan bertingkat.
 
-Next.js (App Router) · TypeScript · Tailwind · Zustand · Zod · MySQL/MariaDB · Vitest · Playwright
+Next.js (App Router) · TypeScript · Tailwind · Zustand · Zod · Postgres (Neon) · Vitest · Playwright
 
 ## Fitur
 - Editor langkah dengan pelaksana, keputusan Ya/Tidak, dan waktu per langkah; flowchart swimlane ikut berubah saat langkah diubah.
@@ -18,15 +18,25 @@ Next.js (App Router) · TypeScript · Tailwind · Zustand · Zod · MySQL/MariaD
 - Kata sandi hanya diatur oleh admin (buat akun dan atur ulang). Tidak ada ganti kata sandi mandiri, sesuai keputusan proyek.
 
 ## Menjalankan secara lokal
-Butuh Node.js 20+ dan MySQL/MariaDB (mis. Laragon).
+Butuh Node.js 20+ dan database Postgres (Neon atau lokal).
 
-1. Jalankan `database/setup.sql` (ganti kata sandinya dulu).
-2. Salin `.env.example` menjadi `.env.local`, isi `DB_PASSWORD` dan `SESSION_SECRET` (min. 32 karakter acak).
+1. Siapkan database kosong.
+2. Salin `.env.example` menjadi `.env.local`, isi `DATABASE_URL` dan `SESSION_SECRET` (min. 32 karakter acak).
 3. `npm install`
 4. `npm run admin:buat` (membuat admin; tabel dibuat otomatis)
 5. `npm run dev` lalu buka http://localhost:3000
 
 Data contoh: `node scripts/seed-demo.mjs` membuat akun dan SOP demo. Skrip ini memakai kata sandi yang tertulis di repositori, jadi **hanya untuk database demo/uji** dan menolak berjalan saat `NODE_ENV=production` kecuali `ALLOW_DEMO_SEED=1`.
+
+## Deploy ke Vercel + Neon
+1. Neon: buat project (region Singapore), buka **Connect**, aktifkan *Connection pooling*, salin connection string. Ganti `sslmode=require` menjadi `sslmode=verify-full`.
+2. Di komputer, isi `.env.local` dengan string itu lalu jalankan `npm install` dan `npm run admin:buat` (membuat tabel dan akun admin).
+3. Vercel: **Add New > Project**, pilih repo ini. Isi Environment Variables `DATABASE_URL` dan `SESSION_SECRET`, lalu **Deploy**.
+4. Region fungsi diatur ke `sin1` di `vercel.json`; samakan dengan region Neon.
+
+Untuk demo publik: tambahkan Environment Variable `NEXT_PUBLIC_DEMO=1` (perlu deploy ulang) dan isi database demo dengan `node scripts/seed-demo.mjs`. Jangan pakai database berisi data asli.
+
+Catatan: Vercel membatasi ukuran request/response fungsi 4,5 MB, sementara seluruh workspace dikirim sekali simpan (lihat Batasan).
 
 ## Pemeriksaan
     npm run check        # typecheck + lint + tes unit
@@ -49,6 +59,7 @@ CI GitHub (`.github/workflows/ci.yml`) menjalankan typecheck, lint, tes unit, da
 
 ## Batasan yang diketahui
 - Seluruh data workspace disimpan sebagai satu baris JSON dengan satu nomor revisi; belum diuji untuk banyak pengguna bersamaan.
+- Di Vercel, penyimpanan akan gagal bila seluruh workspace melewati 4,5 MB.
 - Ambang kemiripan deteksi tumpang tindih belum dikalibrasi dengan data nyata.
 - Belum ada hasil uji dengan pengguna nyata.
 

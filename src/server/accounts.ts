@@ -1,12 +1,11 @@
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
-import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import type { Account, AccountRole } from "@/domain/accounts";
 import { ensureSchema, getPool } from "./db";
 
 const scryptAsync = promisify(scrypt) as (password: string, salt: string, keylen: number) => Promise<Buffer>;
 
-interface AccountRow extends RowDataPacket {
+interface AccountRow {
   id: string;
   name: string;
   email: string;
@@ -37,8 +36,8 @@ function publicAccount(row: AccountRow): PublicAccount {
 
 export async function findAccountByEmail(email: string): Promise<{ account: PublicAccount; passwordHash: string; sessionVersion: number } | null> {
   await ensureSchema();
-  const [rows] = await getPool().execute<AccountRow[]>(
-    "SELECT id, name, email, title, role, department_id, password_hash, is_admin, is_active, session_version, (signature IS NOT NULL) AS has_signature FROM users WHERE email = ? AND is_active = TRUE LIMIT 1",
+  const { rows } = await getPool().query<AccountRow>(
+    "SELECT id, name, email, title, role, department_id, password_hash, is_admin, is_active, session_version, (signature IS NOT NULL) AS has_signature FROM users WHERE email = $1 AND is_active = TRUE LIMIT 1",
     [email.trim().toLowerCase()],
   );
   const row = rows[0];
@@ -48,8 +47,8 @@ export async function findAccountByEmail(email: string): Promise<{ account: Publ
 /** Untuk memeriksa sesi: akun aktif beserta hash kata sandinya (tanda sesi berubah bila kata sandi diganti). */
 export async function findAuthById(id: string): Promise<{ account: PublicAccount; passwordHash: string; sessionVersion: number } | null> {
   await ensureSchema();
-  const [rows] = await getPool().execute<AccountRow[]>(
-    "SELECT id, name, email, title, role, department_id, password_hash, is_admin, is_active, session_version, (signature IS NOT NULL) AS has_signature FROM users WHERE id = ? AND is_active = TRUE LIMIT 1",
+  const { rows } = await getPool().query<AccountRow>(
+    "SELECT id, name, email, title, role, department_id, password_hash, is_admin, is_active, session_version, (signature IS NOT NULL) AS has_signature FROM users WHERE id = $1 AND is_active = TRUE LIMIT 1",
     [id],
   );
   return rows[0] ? { account: publicAccount(rows[0]), passwordHash: rows[0].password_hash, sessionVersion: rows[0].session_version } : null;
@@ -57,8 +56,8 @@ export async function findAuthById(id: string): Promise<{ account: PublicAccount
 
 export async function findAccountById(id: string): Promise<PublicAccount | null> {
   await ensureSchema();
-  const [rows] = await getPool().execute<AccountRow[]>(
-    "SELECT id, name, email, title, role, department_id, password_hash, is_admin, is_active, session_version, (signature IS NOT NULL) AS has_signature FROM users WHERE id = ? AND is_active = TRUE LIMIT 1",
+  const { rows } = await getPool().query<AccountRow>(
+    "SELECT id, name, email, title, role, department_id, password_hash, is_admin, is_active, session_version, (signature IS NOT NULL) AS has_signature FROM users WHERE id = $1 AND is_active = TRUE LIMIT 1",
     [id],
   );
   return rows[0] ? publicAccount(rows[0]) : null;
@@ -66,7 +65,7 @@ export async function findAccountById(id: string): Promise<PublicAccount | null>
 
 export async function listAccounts(): Promise<PublicAccount[]> {
   await ensureSchema();
-  const [rows] = await getPool().execute<AccountRow[]>(
+  const { rows } = await getPool().query<AccountRow>(
     "SELECT id, name, email, title, role, department_id, password_hash, is_admin, is_active, (signature IS NOT NULL) AS has_signature FROM users WHERE is_active = TRUE ORDER BY name",
   );
   return rows.map(publicAccount);
@@ -88,8 +87,8 @@ export async function createAccount(input: {
   await ensureSchema();
   const id = `u_${randomBytes(12).toString("hex")}`;
   const passwordHash = await hashPassword(input.password);
-  await getPool().execute(
-    "INSERT INTO users (id, name, email, title, role, department_id, password_hash) VALUES (?, ?, ?, ?, ?, ?, ?)",
+  await getPool().query(
+    "INSERT INTO users (id, name, email, title, role, department_id, password_hash) VALUES ($1, $2, $3, $4, $5, $6, $7)",
     [id, input.name.trim(), input.email.trim().toLowerCase(), input.title.trim(), input.role, input.departmentId, passwordHash],
   );
   const account = await findAccountById(id);
@@ -100,47 +99,47 @@ export async function createAccount(input: {
 /** Nama bisa diubah pemiliknya sendiri. Jabatan tidak: lihat `setTitle`. */
 export async function updateName(id: string, name: string): Promise<PublicAccount | null> {
   await ensureSchema();
-  await getPool().execute("UPDATE users SET name = ? WHERE id = ? AND is_active = TRUE", [name.trim(), id]);
+  await getPool().query("UPDATE users SET name = $1 WHERE id = $2 AND is_active = TRUE", [name.trim(), id]);
   return findAccountById(id);
 }
 
 /** Jabatan tampil di lembar pengesahan, jadi hanya admin yang mengubahnya (lewat PATCH /api/accounts/[id]). */
 export async function setTitle(id: string, title: string): Promise<PublicAccount | null> {
   await ensureSchema();
-  await getPool().execute("UPDATE users SET title = ? WHERE id = ? AND is_active = TRUE", [title.trim(), id]);
+  await getPool().query("UPDATE users SET title = $1 WHERE id = $2 AND is_active = TRUE", [title.trim(), id]);
   return findAccountById(id);
 }
 
 /** Keluar: semua sesi lama akun ini (di perangkat mana pun) tidak berlaku lagi. */
 export async function revokeSessions(id: string): Promise<void> {
   await ensureSchema();
-  await getPool().execute("UPDATE users SET session_version = session_version + 1 WHERE id = ?", [id]);
+  await getPool().query("UPDATE users SET session_version = session_version + 1 WHERE id = $1", [id]);
 }
 
 /** Admin menetapkan kata sandi baru (satu-satunya jalur ganti kata sandi). Sesi lama akun itu tidak berlaku lagi (tanda sesi memuat hash kata sandi). */
 export async function resetPassword(id: string, password: string): Promise<boolean> {
   await ensureSchema();
-  const [result] = await getPool().execute<ResultSetHeader>("UPDATE users SET password_hash = ? WHERE id = ? AND is_active = TRUE", [await hashPassword(password), id]);
-  return result.affectedRows === 1;
+  const result = await getPool().query("UPDATE users SET password_hash = $1 WHERE id = $2 AND is_active = TRUE", [await hashPassword(password), id]);
+  return result.rowCount === 1;
 }
 
 /** Menonaktifkan akun: tidak bisa masuk dan sesi berjalannya langsung ditolak. Data dan dokumen tetap ada. */
 export async function deactivateAccount(id: string): Promise<boolean> {
   await ensureSchema();
-  const [result] = await getPool().execute<ResultSetHeader>("UPDATE users SET is_active = FALSE WHERE id = ? AND is_active = TRUE", [id]);
-  return result.affectedRows === 1;
+  const result = await getPool().query("UPDATE users SET is_active = FALSE WHERE id = $1 AND is_active = TRUE", [id]);
+  return result.rowCount === 1;
 }
 
 /** Gambar tanda tangan akun, atau null bila belum dibuat. Hanya dibaca server untuk pemilik akun dan saat memberi cap. */
 export async function getSignature(id: string): Promise<string | null> {
   await ensureSchema();
-  const [rows] = await getPool().execute<(RowDataPacket & { signature: string | null })[]>("SELECT signature FROM users WHERE id = ? AND is_active = TRUE LIMIT 1", [id]);
+  const { rows } = await getPool().query<{ signature: string | null }>("SELECT signature FROM users WHERE id = $1 AND is_active = TRUE LIMIT 1", [id]);
   return rows[0]?.signature ?? null;
 }
 
 export async function setSignature(id: string, signature: string | null): Promise<void> {
   await ensureSchema();
-  await getPool().execute("UPDATE users SET signature = ? WHERE id = ? AND is_active = TRUE", [signature, id]);
+  await getPool().query("UPDATE users SET signature = $1 WHERE id = $2 AND is_active = TRUE", [signature, id]);
 }
 
 /** Hash pembanding agar login dengan email yang tidak terdaftar memakan waktu yang sama dengan email terdaftar. */

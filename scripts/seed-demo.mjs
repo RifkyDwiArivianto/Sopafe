@@ -1,7 +1,7 @@
 import { randomBytes, scryptSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import mysql from "mysql2/promise";
+import pg from "pg";
 import { applySchema } from "../database/schema.mjs";
 import { buildReimburseSop, buildSuratLayananSop, overlapAudit, overlapDocRecord } from "./demo-overlap.mjs";
 
@@ -493,29 +493,20 @@ function buildArsip2025Sop(owner, reviewer, approver) {
 
 async function main() {
   loadLocalEnv();
-  const { DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD } = process.env;
-  if (!DB_HOST || !DB_NAME || !DB_USER || !DB_PASSWORD) {
-    throw new Error("Konfigurasi MySQL di .env.local belum lengkap.");
+  const { DATABASE_URL } = process.env;
+  if (!DATABASE_URL) {
+    throw new Error("DATABASE_URL di .env.local belum diisi.");
   }
 
-  const conn = await mysql.createConnection({
-    host: DB_HOST,
-    port: Number(DB_PORT ?? "3306"),
-    database: DB_NAME,
-    user: DB_USER,
-    password: DB_PASSWORD,
-    // Skrip ini khusus menyiapkan database uji lokal.
-    allowPublicKeyRetrieval: true,
-    charset: "utf8mb4",
-    timezone: "Z",
-  });
+  const conn = new pg.Client({ connectionString: DATABASE_URL });
+  await conn.connect();
 
   try {
     // Skema dari satu sumber yang sama dengan aplikasi (database/schema.mjs)
     await applySchema(conn);
 
     // Pengesah demo harus Direktur non-admin: admin dilarang memeriksa/mengesahkan SOP (server/approval.ts), jadi SOP demo akan buntu bila pengesahnya admin
-    const [existingAdmins] = await conn.query(
+    const { rows: existingAdmins } = await conn.query(
       "SELECT id, name, email, title, role, department_id FROM users WHERE is_active = TRUE AND role = 'kepala-divisi' AND is_admin = FALSE ORDER BY created_at ASC LIMIT 1",
     );
     const primaryAdmin = existingAdmins[0]
@@ -537,8 +528,8 @@ async function main() {
         };
 
     if (!existingAdmins[0]) {
-      await conn.execute(
-        "INSERT IGNORE INTO users (id, name, email, title, role, department_id, password_hash, is_admin) VALUES (?, ?, ?, ?, ?, NULL, ?, FALSE)",
+      await conn.query(
+        "INSERT INTO users (id, name, email, title, role, department_id, password_hash, is_admin) VALUES ($1, $2, $3, $4, $5, NULL, $6, FALSE) ON CONFLICT DO NOTHING",
         [primaryAdmin.id, primaryAdmin.name, primaryAdmin.email, primaryAdmin.title, primaryAdmin.role, hashPassword(DEMO_PASSWORD)],
       );
     }
@@ -546,8 +537,8 @@ async function main() {
     // Buat akun demo lintas departemen (tidak menimpa akun yang sudah ada)
     const demoPasswordHash = hashPassword(DEMO_PASSWORD);
     for (const u of DEMO_USERS) {
-      await conn.execute(
-        "INSERT IGNORE INTO users (id, name, email, title, role, department_id, password_hash, is_admin) VALUES (?, ?, ?, ?, ?, ?, ?, FALSE)",
+      await conn.query(
+        "INSERT INTO users (id, name, email, title, role, department_id, password_hash, is_admin) VALUES ($1, $2, $3, $4, $5, $6, $7, FALSE) ON CONFLICT DO NOTHING",
         [u.id, u.name, u.email, u.title, u.role, u.departmentId, demoPasswordHash],
       );
     }
@@ -1057,17 +1048,17 @@ async function main() {
     };
 
     const json = JSON.stringify(workspace);
-    await conn.execute(
+    await conn.query(
       `INSERT INTO workspace_state (singleton_id, workspace_json, revision)
-       VALUES (1, ?, 1)
-       ON DUPLICATE KEY UPDATE workspace_json = VALUES(workspace_json), revision = revision + 1`,
+       VALUES (1, $1, 1)
+       ON CONFLICT (singleton_id) DO UPDATE SET workspace_json = EXCLUDED.workspace_json, revision = workspace_state.revision + 1, updated_at = CURRENT_TIMESTAMP`,
       [json],
     );
 
-    await conn.execute(
+    await conn.query(
       `INSERT INTO user_preferences (user_id, preferences_json, last_sop_id)
-       VALUES (?, '{"theme":"plain"}', ?)
-       ON DUPLICATE KEY UPDATE last_sop_id = VALUES(last_sop_id)`,
+       VALUES ($1, '{"theme":"plain"}', $2)
+       ON CONFLICT (user_id) DO UPDATE SET last_sop_id = EXCLUDED.last_sop_id`,
       [primaryAdmin.id, sopSuratMasuk.id],
     );
 

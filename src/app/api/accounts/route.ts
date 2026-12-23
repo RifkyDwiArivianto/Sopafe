@@ -60,7 +60,7 @@ async function create(request: NextRequest) {
     const reconciled = role === "staf" ? null : await reconcileAfterAccountChange(current);
     return NextResponse.json({ account, ...(reconciled ? { deciderReplaced: reconciled.deciderReplaced } : {}) }, { status: 201 });
   } catch (error) {
-    if (typeof error === "object" && error !== null && "code" in error && error.code === "ER_DUP_ENTRY") {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "23505" /* unique_violation Postgres */) {
       return NextResponse.json({ error: "Email tersebut sudah digunakan." }, { status: 409 });
     }
     throw error;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import mysql from "mysql2/promise";
+import pg from "pg";
 import { createEmptySop } from "@/domain/sop";
 import type { Account } from "@/domain/accounts";
 import { addNewDoc, emptyWorkspace, type DocRecord, type WorkspaceState } from "@/store/workspace";
@@ -213,8 +213,9 @@ describe("penomoran dan aturan integritas melalui API", () => {
     expect(docB.number).not.toBe(numberA);
     expect(docB.drafts.every((d) => d.sop.meta.number === docB.number)).toBe(true);
 
-    const db = await mysql.createConnection({ host: "127.0.0.1", user: process.env.DB_USER ?? "editor_sop_app", password: process.env.DB_PASSWORD ?? "uji-lokal-123", database: process.env.DB_NAME ?? "editor_sop_local" });
-    const [rows] = await db.query("SELECT workspace_json FROM workspace_state WHERE singleton_id = 1");
+    const db = new pg.Client({ connectionString: process.env.DATABASE_URL });
+    await db.connect();
+    const { rows } = await db.query("SELECT workspace_json FROM workspace_state WHERE singleton_id = 1");
     await db.end();
     const stored = JSON.parse((rows as { workspace_json: string }[])[0].workspace_json) as WorkspaceState;
     const numbers = Object.values(stored.docs).map((d) => d.number.toLowerCase());

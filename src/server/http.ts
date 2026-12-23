@@ -6,6 +6,6 @@ export async function guard(run: () => Promise<NextResponse>): Promise<NextRespo
     return await run();
   } catch (error) {
     console.error(error);
-    return NextResponse.json({ error: "Database tidak bisa diakses. Pastikan MySQL di Laragon menyala dan .env.local benar." }, { status: 503 });
+    return NextResponse.json({ error: "Database tidak bisa diakses. Coba lagi sebentar, atau periksa DATABASE_URL." }, { status: 503 });
   }
 }

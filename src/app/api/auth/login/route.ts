@@ -24,7 +24,7 @@ async function handle(request: NextRequest) {
     return NextResponse.json({ error: "Masukkan email dan kata sandi." }, { status: 400 });
   }
 
-  const wait = lockedSeconds(email);
+  const wait = await lockedSeconds(email);
   if (wait > 0) {
     const response = NextResponse.json({ error: `Terlalu banyak percobaan. Coba lagi dalam ${Math.ceil(wait / 60)} menit.` }, { status: 429 });
     response.headers.set("Retry-After", String(wait));
@@ -34,10 +34,10 @@ async function handle(request: NextRequest) {
   /* verifikasi selalu dijalankan (hash pembanding bila email tidak terdaftar) agar waktu jawab tidak membocorkan email yang ada */
   const valid = await verifyPassword(password, record?.passwordHash ?? null);
   if (!record || !valid) {
-    recordFailure(email);
+    await recordFailure(email);
     return NextResponse.json({ error: "Email atau kata sandi tidak cocok." }, { status: 401 });
   }
-  recordSuccess(email);
+  await recordSuccess(email);
   const session = createSession(record.account.id, { passwordHash: record.passwordHash, sessionVersion: record.sessionVersion });
   const response = NextResponse.json({ account: record.account });
   response.cookies.set(SESSION_COOKIE, session.token, {

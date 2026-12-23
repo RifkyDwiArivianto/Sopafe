@@ -80,7 +80,7 @@ describe("saveWorkspace() bila gagal", () => {
     expect(isRetryableSaveError(error)).toBe(true);
   });
 
-  it("MySQL mati (503) layak dicoba lagi", async () => {
+  it("database mati (503) layak dicoba lagi", async () => {
     stubFetch(() => reply(503, { error: "Database tidak bisa diakses." }));
     const error = await dataAccess.saveWorkspace(changed).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApiError);

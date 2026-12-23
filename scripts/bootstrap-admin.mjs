@@ -2,7 +2,7 @@ import { randomBytes, scryptSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
-import mysql from "mysql2/promise";
+import pg from "pg";
 import { applySchema } from "../database/schema.mjs";
 
 function loadLocalEnv() {
@@ -55,9 +55,9 @@ async function askHidden(prompt) {
 
 async function main() {
   loadLocalEnv();
-  const { DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD } = process.env;
-  if (!DB_HOST || !DB_NAME || !DB_USER || !DB_PASSWORD) {
-    throw new Error("Atur DB_HOST, DB_NAME, DB_USER, dan DB_PASSWORD di .env.local terlebih dahulu.");
+  const { DATABASE_URL } = process.env;
+  if (!DATABASE_URL) {
+    throw new Error("Atur DATABASE_URL di .env.local terlebih dahulu.");
   }
 
   const prompts = createInterface({ input: stdin, output: stdout });
@@ -73,18 +73,12 @@ async function main() {
   if (password.length < 16) throw new Error("Kata sandi admin harus terdiri dari minimal 16 karakter.");
   const salt = randomBytes(16).toString("hex");
   const passwordHash = `scrypt$${salt}$${scryptSync(password, salt, 64).toString("hex")}`;
-  const connection = await mysql.createConnection({
-    host: DB_HOST,
-    port: Number(DB_PORT ?? "3306"),
-    database: DB_NAME,
-    user: DB_USER,
-    password: DB_PASSWORD,
-    charset: "utf8mb4",
-  });
+  const connection = new pg.Client({ connectionString: DATABASE_URL });
+  await connection.connect();
   try {
     await applySchema(connection);
-    await connection.execute(
-      "INSERT INTO users (id, name, email, title, role, department_id, password_hash, is_admin) VALUES (?, ?, ?, ?, 'kepala-divisi', NULL, ?, TRUE)",
+    await connection.query(
+      "INSERT INTO users (id, name, email, title, role, department_id, password_hash, is_admin) VALUES ($1, $2, $3, $4, 'kepala-divisi', NULL, $5, TRUE)",
       [`u_${randomBytes(12).toString("hex")}`, name, email, title, passwordHash],
     );
     console.log("Akun admin berhasil dibuat. Kata sandi tidak disimpan dalam teks biasa.");

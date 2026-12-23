@@ -1,5 +1,5 @@
 import { randomBytes, scryptSync } from "node:crypto";
-import mysql from "mysql2/promise";
+import pg from "pg";
 
 /**
  * Membuat satu akun admin KHUSUS UJI untuk `npm run test:integration` (lihat integration/README.md).
@@ -15,28 +15,20 @@ if (process.env.NODE_ENV === "production" && process.env.ALLOW_DEMO_SEED !== "1"
 const EMAIL = "admin@uji.id";
 const PASSWORD = "AdminUji-2026-xyz!!";
 
-const { DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD } = process.env;
-if (!DB_HOST || !DB_NAME || !DB_USER || !DB_PASSWORD) {
-  console.error("DB_HOST, DB_NAME, DB_USER, dan DB_PASSWORD harus diisi (lewat environment atau .env.local).");
+const { DATABASE_URL } = process.env;
+if (!DATABASE_URL) {
+  console.error("DATABASE_URL harus diisi (lewat environment atau .env.local).");
   process.exit(1);
 }
 
 const salt = randomBytes(16).toString("hex");
 const hash = `scrypt$${salt}$${scryptSync(PASSWORD, salt, 64).toString("hex")}`;
 
-const conn = await mysql.createConnection({
-  host: DB_HOST,
-  port: Number(DB_PORT ?? "3306"),
-  database: DB_NAME,
-  user: DB_USER,
-  password: DB_PASSWORD,
-  // Skrip ini khusus membuat akun untuk database uji lokal.
-  allowPublicKeyRetrieval: true,
-  charset: "utf8mb4",
-});
+const conn = new pg.Client({ connectionString: DATABASE_URL });
+await conn.connect();
 try {
   await conn.query(
-    "INSERT INTO users (id, name, email, title, role, department_id, password_hash, is_admin) VALUES ('u_admin_uji', 'Admin Uji', ?, 'Administrator Uji', 'kepala-divisi', NULL, ?, TRUE) ON DUPLICATE KEY UPDATE password_hash = VALUES(password_hash), is_admin = TRUE, is_active = TRUE",
+    "INSERT INTO users (id, name, email, title, role, department_id, password_hash, is_admin) VALUES ('u_admin_uji', 'Admin Uji', $1, 'Administrator Uji', 'kepala-divisi', NULL, $2, TRUE) ON CONFLICT (id) DO UPDATE SET password_hash = EXCLUDED.password_hash, is_admin = TRUE, is_active = TRUE",
     [EMAIL, hash],
   );
   console.log(`Akun admin uji siap: ${EMAIL}`);

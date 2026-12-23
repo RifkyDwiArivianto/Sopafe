@@ -50,7 +50,7 @@ export function useEditorDoc(id: string, account: Account | null, sessionReady: 
     dataAccess.saveWorkspace(next).catch(() => useSopStore.getState().setStatus("gagal"));
   }, []);
 
-  /* Gagal simpan yang sementara (jaringan, MySQL sibuk atau restart, sesi habis lalu masuk lagi di tab lain) dicoba lagi
+  /* Gagal simpan yang sementara (jaringan, database sibuk atau restart, sesi habis lalu masuk lagi di tab lain) dicoba lagi
      otomatis tanpa menunggu suntingan berikutnya; jeda memanjang dari 5 ke 30 detik, dan segera saat koneksi kembali. */
   useEffect(() => {
     if (!sessionReady) return;

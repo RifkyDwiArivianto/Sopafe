@@ -7,8 +7,6 @@
  * Tes `database/schema.test.mjs`-setara di `src/server/schema.test.ts` menjaga keduanya tetap sama.
  */
 
-const ENGINE = "ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
-
 /** Urutan penting: user_preferences merujuk users. */
 export const TABLES = [
   {
@@ -24,47 +22,63 @@ export const TABLES = [
         password_hash VARCHAR(255) NOT NULL,
         is_admin BOOLEAN NOT NULL DEFAULT FALSE,
         is_active BOOLEAN NOT NULL DEFAULT TRUE,
-        signature MEDIUMTEXT NULL,
+        signature TEXT NULL,
         session_version INT NOT NULL DEFAULT 0,
-        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-      ) ${ENGINE}`,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )`,
   },
   {
     name: "workspace_state",
     sql: `
       CREATE TABLE IF NOT EXISTS workspace_state (
-        singleton_id TINYINT PRIMARY KEY,
-        workspace_json LONGTEXT NOT NULL,
+        singleton_id SMALLINT PRIMARY KEY,
+        workspace_json TEXT NOT NULL,
         revision INT NOT NULL DEFAULT 1,
-        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-      ) ${ENGINE}`,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )`,
   },
   {
     name: "user_preferences",
     sql: `
       CREATE TABLE IF NOT EXISTS user_preferences (
         user_id VARCHAR(64) PRIMARY KEY,
-        preferences_json LONGTEXT NOT NULL,
+        preferences_json TEXT NOT NULL,
         last_sop_id VARCHAR(100) NULL,
         CONSTRAINT fk_user_preferences_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-      ) ${ENGINE}`,
+      )`,
+  },
+  {
+    name: "login_attempts",
+    sql: `
+      CREATE TABLE IF NOT EXISTS login_attempts (
+        email TEXT PRIMARY KEY,
+        failures INT NOT NULL,
+        first_at BIGINT NOT NULL
+      )`,
   },
 ];
 
 /** Kolom yang ditambahkan setelah tabelnya pertama kali dirilis: untuk database lama yang belum punya. */
 export const COLUMNS = [
   { table: "workspace_state", column: "revision", ddl: "INT NOT NULL DEFAULT 1" },
-  { table: "users", column: "signature", ddl: "MEDIUMTEXT NULL" },
+  { table: "users", column: "signature", ddl: "TEXT NULL" },
   { table: "users", column: "session_version", ddl: "INT NOT NULL DEFAULT 0" },
 ];
 
 /**
- * @param {{ query: (sql: string, values?: unknown[]) => Promise<any> }} db pool atau koneksi mysql2/promise
+ * Kunci advisory mencegah dua instance serverless membuat tabel bersamaan (Postgres bisa gagal bila begitu).
+ * Kuncinya terikat transaksi, jadi aman lewat pooler Neon.
+ * @param {{ query: (sql: string) => Promise<unknown> }} db SATU koneksi pg (Client atau PoolClient), bukan Pool
  */
 export async function applySchema(db) {
-  for (const table of TABLES) await db.query(table.sql);
-  for (const { table, column, ddl } of COLUMNS) {
-    const [found] = await db.query(`SHOW COLUMNS FROM \`${table}\` LIKE ?`, [column]);
-    if (found.length === 0) await db.query(`ALTER TABLE \`${table}\` ADD COLUMN \`${column}\` ${ddl}`);
+  await db.query("BEGIN");
+  try {
+    await db.query("SELECT pg_advisory_xact_lock(727274)");
+    for (const table of TABLES) await db.query(table.sql);
+    for (const { table, column, ddl } of COLUMNS) await db.query(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${column} ${ddl}`);
+    await db.query("COMMIT");
+  } catch (error) {
+    await db.query("ROLLBACK");
+    throw error;
   }
 }

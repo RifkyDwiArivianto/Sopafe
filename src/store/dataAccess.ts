@@ -7,7 +7,7 @@ import { emptyWorkspace, normalizePrefs, type UiPrefs, type WorkspaceState } fro
 import { migrateWorkspace } from "./workspaceLogic";
 
 /**
- * Satu-satunya pintu ke penyimpanan. Workspace dan preferensi ada di MySQL (lewat API);
+ * Satu-satunya pintu ke penyimpanan. Workspace dan preferensi ada di database (lewat API);
  * sessionStorage hanya menampung SOP baru dari template/impor sementara sampai editor mendaftarkannya.
  */
 export interface DataAccess {
@@ -50,7 +50,7 @@ export class ApiError extends Error {
 export class TransientError extends Error {}
 
 /**
- * Gagal simpan yang layak dicoba lagi otomatis: jaringan putus, server atau MySQL bermasalah (5xx),
+ * Gagal simpan yang layak dicoba lagi otomatis: jaringan putus, server atau database bermasalah (5xx),
  * database sibuk, atau sesi habis (pulih bila pengguna masuk lagi di tab lain).
  * Galat 400 dan 403 (data tidak valid, tidak punya hak) tidak akan berubah dengan mengulang.
  */
@@ -66,7 +66,7 @@ async function api<T>(url: string, body?: unknown): Promise<{ status: number; da
       ? { cache: "no-store" }
       : { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   } catch {
-    throw new TransientError("Tidak bisa menghubungi server. Pastikan aplikasi dan MySQL masih menyala; perubahan dicoba lagi otomatis.");
+    throw new TransientError("Tidak bisa menghubungi server. Pastikan aplikasi dan database masih menyala; perubahan dicoba lagi otomatis.");
   }
   const data = await res.json().catch(() => null);
   if (res.status === 401) throw new SessionExpiredError(data?.error ?? "Sesi berakhir. Silakan masuk lagi.");
@@ -128,7 +128,7 @@ export const dataAccess: DataAccess = {
     return loadPendingSop(id);
   },
   async saveSop() {
-    /* penyuntingan SOP langsung disimpan ke MySQL lewat saveWorkspace */
+    /* penyuntingan SOP langsung disimpan ke database lewat saveWorkspace */
   },
   async lastSopId() {
     return (await api<{ lastSopId: string | null }>("/api/preferences")).data.lastSopId ?? undefined;
