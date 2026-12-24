@@ -420,6 +420,10 @@ export default function SettingsDialog({
               {shortcuts.map(shortcutRow)}
             </div>
             <div>
+              <h3 className="text-sm font-semibold">Di kolom komentar</h3>
+              <div className="mt-2">{shortcutRow(["Kirim komentar", "Ctrl Enter"])}</div>
+            </div>
+            <div>
               <h3 className="text-sm font-semibold">Di uraian langkah</h3>
               <p className="mb-3 mt-1 text-xs text-muted">Berlaku saat kursor ada di uraian langkah pada halaman Prosedur.</p>
               {stepShortcuts.map(shortcutRow)}

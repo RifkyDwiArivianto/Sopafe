@@ -6,7 +6,7 @@ import { DOC_STATUS_LABEL } from "@/domain/sop";
 import { accountById } from "@/domain/accounts";
 import { accessOf, filesRootLabel, pendingDecisionBy, visibleRootFolderIds } from "@/store/access";
 import { docStatusOf, formatRelativeDate, type DocRecord } from "@/store/workspace";
-import { IconChevron, IconClock, IconClose, IconFile, IconFolder, IconPeople, IconPlus, IconSearch } from "../icons";
+import { IconBack, IconChevron, IconClock, IconClose, IconFile, IconFolder, IconPeople, IconPlus, IconSearch } from "../icons";
 import type { PopoversProps } from "./types";
 
 /** Dibagikan KE akun ini oleh pemilik lain (bukan yang dibagikan olehnya). */
@@ -159,7 +159,7 @@ export default function FilesPopover({
               setCreatingFolder(false);
             }}
           >
-            <IconChevron dir="left" size={16} />
+            <IconBack />
           </button>
           <button
             type="button"

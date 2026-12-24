@@ -12,17 +12,6 @@ const Sub = ({ children }: { children: ReactNode }) => <h3 className="mt-4 text-
 const Ul = ({ children }: { children: ReactNode }) => <ul className="mt-1.5 list-disc space-y-1 pl-5">{children}</ul>;
 const Ol = ({ children }: { children: ReactNode }) => <ol className="mt-1.5 list-decimal space-y-1 pl-5">{children}</ol>;
 
-const PINTASAN: [string, string][] = [
-  ["Ciutkan atau lebarkan sidebar", "Ctrl B"],
-  ["Urungkan perubahan", "Ctrl Z"],
-  ["Ulangi perubahan", "Ctrl Shift Z"],
-  ["Cetak atau simpan PDF", "Ctrl P"],
-  ["Tutup popup atau dialog", "Esc"],
-  ["Simpan nama folder atau draf", "Enter"],
-  ["Di uraian langkah: tambah langkah di bawahnya", "Enter"],
-  ["Di kolom komentar: kirim komentar", "Ctrl Enter"],
-];
-
 const BAGIAN: Bagian[] = [
   {
     id: "mulai",
@@ -79,6 +68,7 @@ const BAGIAN: Bagian[] = [
         <p className="mt-1.5">Penyusun (SPV) &rarr; pemeriksa (Manager) &rarr; pengesah (Direktur). SOP yang disusun Manager langsung diajukan ke Direktur. Status dokumen: Draf, Ditinjau, Disetujui, lalu Terbit.</p>
         <Sub>Mengajukan</Sub>
         <Ol>
+          <li>Buat tanda tangan Anda di <B>Pengaturan &rarr; Akun</B> (cukup sekali).</li>
           <li>Buka <B>Pengesahan dan revisi</B> dan pilih pemeriksa serta pengesah.</li>
           <li>Tombol <B>Ajukan untuk ditinjau</B> aktif bila semua syarat wajib terpenuhi. Syarat yang kurang dicantumkan di bawah tombol, lengkap dengan tautan &ldquo;Isi sekarang&rdquo; yang membawa Anda ke isiannya.</li>
           <li>Selama diajukan, isi SOP dikunci. Penyusun bisa memakai <B>Tarik kembali pengajuan</B> untuk kembali ke Draf.</li>
@@ -168,23 +158,12 @@ const BAGIAN: Bagian[] = [
     ),
   },
   {
-    id: "pintasan",
-    judul: "Pintasan dan tanya jawab",
+    id: "tanya",
+    judul: "Tanya jawab",
     isi: (
       <>
-        <Sub>Pintasan keyboard</Sub>
-        <dl className="mt-1.5 divide-y divide-line">
-          {PINTASAN.map(([label, keys]) => (
-            <div key={label} className="flex items-center justify-between gap-4 py-1.5">
-              <dt>{label}</dt>
-              <dd className="shrink-0"><Kbd>{keys}</Kbd></dd>
-            </div>
-          ))}
-        </dl>
-        <p className="mt-1 text-xs text-muted">Pintasan dipakai saat fokus tidak sedang berada di kolom isian (kecuali yang disebut &ldquo;di uraian langkah&rdquo; dan &ldquo;di kolom komentar&rdquo;).</p>
-        <Sub>Pertanyaan umum</Sub>
-        <dl className="mt-1.5 space-y-2.5">
-          <div><dt className="font-semibold text-ink">Tombol Ajukan tidak bisa ditekan.</dt><dd>Ada syarat wajib yang belum lengkap. Daftarnya tampil di bawah tombol; tiap baris punya tautan &ldquo;Isi sekarang&rdquo;.</dd></div>
+        <dl className="space-y-2.5">
+          <div><dt className="font-semibold text-ink">Tombol Ajukan tidak bisa ditekan.</dt><dd>Ada syarat wajib yang belum lengkap (daftarnya tampil di bawah tombol, dengan tautan &ldquo;Isi sekarang&rdquo;), atau Anda belum membuat tanda tangan di Pengaturan &rarr; Akun.</dd></div>
           <div><dt className="font-semibold text-ink">SOP tidak bisa disunting.</dt><dd>SOP sedang ditinjau atau sudah disahkan, atau Anda hanya punya hak lihat. Tarik kembali pengajuan (penyusun) atau minta hak menyunting kepada pemilik.</dd></div>
           <div><dt className="font-semibold text-ink">Salah mengubah sesuatu.</dt><dd>Tekan <Kbd>Ctrl Z</Kbd>. Untuk kembali ke titik tertentu, pulihkan dari versi tetap.</dd></div>
           <div><dt className="font-semibold text-ink">Perlu cadangan di luar aplikasi.</dt><dd>Pengaturan &rarr; Data &rarr; Ekspor SOP ini (JSON).</dd></div>

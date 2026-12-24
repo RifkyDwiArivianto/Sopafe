@@ -186,6 +186,12 @@ export const IconMore = () => (
   </svg>
 );
 
+export const IconBack = () => (
+  <svg {...sm}>
+    <path d="M13 8H3M7 4L3 8l4 4" />
+  </svg>
+);
+
 export const IconClose = () => (
   <svg {...sm}>
     <path d="M4 4l8 8M12 4l-8 8" />
