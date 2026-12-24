@@ -111,6 +111,24 @@ const DEMO_USERS = [
   },
 ];
 
+/** Tanda tangan contoh (coretan buatan, bukan milik siapa pun) untuk akun demo. */
+const SIGNATURES = JSON.parse(readFileSync(new URL("./demo-signatures.json", import.meta.url), "utf8"));
+
+/** Membubuhkan TTD pada semua pengajuan dan cap persetujuan, di draf maupun versi terbit. */
+function applySignatures(node, ownerId) {
+  if (!node || typeof node !== "object") return;
+  const owner = node.ownerId ?? ownerId;
+  const approval = node.approval;
+  if (approval) {
+    const submitter = approval.owner?.accountId ?? owner;
+    if (approval.submittedAt && SIGNATURES[submitter]) approval.ownerSignature = SIGNATURES[submitter];
+    for (const stamp of [approval.reviewedStamp, approval.approvedStamp]) {
+      if (stamp && SIGNATURES[stamp.accountId]) stamp.signature = SIGNATURES[stamp.accountId];
+    }
+  }
+  for (const value of Object.values(node)) applySignatures(value, owner);
+}
+
 function person(u) {
   return { accountId: u.id, name: u.name, title: u.title };
 }
@@ -1046,6 +1064,12 @@ async function main() {
       },
       audit,
     };
+
+    applySignatures(workspace);
+    /* hanya mengisi yang kosong: TTD yang digambar sendiri tidak ditimpa */
+    for (const [id, signature] of Object.entries(SIGNATURES)) {
+      await conn.query("UPDATE users SET signature = $1 WHERE id = $2 AND signature IS NULL", [signature, id]);
+    }
 
     const json = JSON.stringify(workspace);
     await conn.query(
