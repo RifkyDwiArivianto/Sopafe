@@ -28,13 +28,14 @@ import { useEditorDoc } from "./useEditorDoc";
 import { ToastHost } from "./toast";
 import { useDocHandlers, type Notice } from "./useDocHandlers";
 import LoadingScreen from "@/features/brand/LoadingScreen";
+import ErrorScreen from "@/features/brand/ErrorScreen";
 
 const scrollBehavior = (): ScrollBehavior =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
 
 export default function EditorShell({ id }: { id: string }) {
   const router = useRouter();
-  const { ready: sessionReady, account, logout, refreshAccounts, updateProfile, markSignature } = useSession();
+  const { ready: sessionReady, error: sessionError, retry: retrySession, account, logout, refreshAccounts, updateProfile, markSignature } = useSession();
   const sop = useSopStore((s) => s.sop);
   const apply = useSopStore((s) => s.apply);
   const saveStatus = useSopStore((s) => s.status);
@@ -55,7 +56,7 @@ export default function EditorShell({ id }: { id: string }) {
   const [mobileReadOnly, setMobileReadOnly] = useState(false);
   const [activeField, setActiveField] = useState<string | null>(null);
 
-  const { workspace, workspaceRef, commit, replaceSop, runApproval, prefs, updatePrefs, loadError, saveError } = useEditorDoc(id, account, sessionReady);
+  const { workspace, workspaceRef, commit, replaceSop, runApproval, prefs, updatePrefs, loadError, retryable, reload, saveError } = useEditorDoc(id, account, sessionReady && !sessionError);
   const fileRef = useRef<HTMLInputElement>(null);
   const filesBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -338,6 +339,8 @@ export default function EditorShell({ id }: { id: string }) {
   const flowBeside = splitView && tab === "prosedur";
   const visibleWorkspace = useMemo(() => (account ? workspaceForAccount(workspace, account) : workspace), [account, workspace]);
 
+  if (sessionError && !account) return <ErrorScreen message={sessionError} onRetry={retrySession} />;
+  if (loadError && retryable) return <ErrorScreen message={loadError} onRetry={reload} />;
   if (loadError) {
     return (
       <main className="mx-auto max-w-xl p-8">
@@ -357,7 +360,7 @@ export default function EditorShell({ id }: { id: string }) {
     );
   }
   if (!sop) {
-    return <LoadingScreen label="Memuat SOP…" />;
+    return <LoadingScreen label="Memuat SOP…" onRetry={account ? reload : retrySession} />;
   }
 
   const activeDraftName = docRecord?.drafts.find((d) => d.id === docRecord.activeDraftId)?.name ?? `Draf ${sop.meta.version || "1.0"}`;
@@ -444,6 +447,7 @@ export default function EditorShell({ id }: { id: string }) {
                   aria-label="Judul SOP (klik untuk mengganti nama)"
                   placeholder="SOP tanpa judul"
                   value={sop.meta.title}
+                  title={sop.meta.title}
                   onChange={(e) => apply((s) => ops.updateMeta(s, { title: e.target.value }))}
                 />
               )}

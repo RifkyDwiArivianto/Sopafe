@@ -33,8 +33,9 @@ export function runApprovalAction(raw: unknown, actor: Account, accounts: Accoun
     return { ok: false, status: 409, error: "Pengajuan sudah berubah sejak Anda membukanya. Muat ulang halaman lalu periksa lagi." };
   }
   if (deciding && actor.isAdmin) return { ok: false, status: 422, error: "Admin tidak ikut memeriksa atau mengesahkan SOP." };
-  if (input.action === "approve" && !input.signature) {
-    return { ok: false, status: 422, error: "Buat tanda tangan Anda dulu di Pengaturan > Akun, lalu setujui lagi." };
+  if ((input.action === "submit" || input.action === "approve") && !input.signature) {
+    const again = input.action === "submit" ? "ajukan" : "setujui";
+    return { ok: false, status: 422, error: `Buat tanda tangan Anda dulu di Pengaturan > Akun, lalu ${again} lagi.` };
   }
   const ctx = { ws, sop, actor, signature: input.signature };
   const result =

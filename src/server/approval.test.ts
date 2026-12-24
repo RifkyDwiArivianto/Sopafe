@@ -23,6 +23,13 @@ const must = (ws: WorkspaceState, actor: PublicAccount, action: ApprovalAction) 
   if (!r.ok) throw new Error(r.error);
   return r.workspace;
 };
+describe("pengajuan butuh tanda tangan", () => {
+  it("ditolak tanpa tanda tangan, diterima setelah ada", () => {
+    expect(run(start(), rina, "submit", null, null).ok).toBe(false);
+    expect(run(start(), rina, "submit").ok).toBe(true);
+  });
+});
+
 const publish = () => must(must(must(start(), rina, "submit"), hendra, "approve"), bambang, "approve");
 const patchDoc = (ws: WorkspaceState, fn: (d: DocRecord) => DocRecord): WorkspaceState => ({ ...ws, docs: { d1: fn(ws.docs.d1) } });
 const patchSop = (ws: WorkspaceState, fn: (s: Sop) => Sop) =>

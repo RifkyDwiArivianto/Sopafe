@@ -203,7 +203,13 @@ export default function ApprovalForm({
         </div>
         {sop.status === "draft" && (
           <div className="flex flex-wrap items-center gap-3">
-            <button type="button" className="btn btn-primary" disabled={readOnly || !canSubmit} onClick={onSubmit}>{reviewed ? "Ajukan untuk ditinjau" : "Ajukan untuk disahkan"}</button>
+            <button type="button" className="btn btn-primary" disabled={readOnly || !canSubmit || !account?.hasSignature} onClick={onSubmit}>{reviewed ? "Ajukan untuk ditinjau" : "Ajukan untuk disahkan"}</button>
+            {!readOnly && !account?.hasSignature && (
+              <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                Buat tanda tangan Anda dulu sebelum mengajukan.
+                <button type="button" className="btn btn-quiet min-h-8" onClick={onOpenSettings}>Buka Pengaturan &gt; Akun</button>
+              </p>
+            )}
             {!canSubmit && <p className="text-sm text-muted">Lengkapi {missing.length > 0 ? `${missing.length} syarat wajib berikut` : "semua bidang wajib"} sebelum mengajukan{missing.some((i) => issueTab(i) !== "pengesahan") ? "; sebagian ada di halaman lain" : ""}.</p>}
           </div>
         )}

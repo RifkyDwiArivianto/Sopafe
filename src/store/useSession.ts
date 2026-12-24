@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { setAccountDirectory, type Account } from "@/domain/accounts";
+import { abortPendingGets, getRetry, isAbort } from "@/lib/getRetry";
 
 interface SessionResponse {
   account: Account | null;
@@ -19,7 +20,7 @@ async function responseError(response: Response, fallback: string): Promise<stri
 }
 
 async function loadAccounts(): Promise<Account[]> {
-  const response = await fetch("/api/accounts", { cache: "no-store" });
+  const response = await getRetry("/api/accounts");
   if (!response.ok) throw new Error(await responseError(response, "Daftar akun tidak bisa dimuat."));
   const body = (await response.json()) as AccountsResponse;
   setAccountDirectory(body.accounts);
@@ -30,6 +31,7 @@ export interface SessionState {
   ready: boolean;
   account: Account | null;
   error: string | null;
+  retry: () => void;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshAccounts: () => Promise<Account[]>;
@@ -41,10 +43,12 @@ export function useSession(): SessionState {
   const [ready, setReady] = useState(false);
   const [account, setAccount] = useState<Account | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/auth/session", { cache: "no-store" })
+    let aborted = false;
+    getRetry("/api/auth/session")
       .then(async (response) => {
         if (!response.ok) throw new Error(await responseError(response, "Sesi tidak bisa diperiksa."));
         return (await response.json()) as SessionResponse;
@@ -55,14 +59,23 @@ export function useSession(): SessionState {
         if (!cancelled) setAccount(session.account);
       })
       .catch((cause: unknown) => {
-        if (!cancelled) setError(cause instanceof Error ? cause.message : "Server tidak dapat dihubungi.");
+        aborted = isAbort(cause);
+        if (!cancelled && !isAbort(cause)) setError(cause instanceof Error ? cause.message : "Server tidak dapat dihubungi.");
       })
-      .finally(() => {
-        if (!cancelled) setReady(true);
+      .then(() => {
+        /* dibatalkan oleh "Coba lagi": belum siap, permintaan baru sedang berjalan */
+        if (!cancelled && !aborted) setReady(true);
       });
     return () => {
       cancelled = true;
     };
+  }, [attempt]);
+
+  const retry = useCallback(() => {
+    abortPendingGets();
+    setReady(false);
+    setError(null);
+    setAttempt((n) => n + 1);
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
@@ -105,5 +118,5 @@ export function useSession(): SessionState {
 
   const markSignature = useCallback((has: boolean) => setAccount((current) => (current ? { ...current, hasSignature: has } : current)), []);
 
-  return { ready, account, error, login, logout, refreshAccounts, updateProfile, markSignature };
+  return { ready, account, error, retry, login, logout, refreshAccounts, updateProfile, markSignature };
 }

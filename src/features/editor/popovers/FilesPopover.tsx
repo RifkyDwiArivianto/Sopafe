@@ -159,7 +159,7 @@ export default function FilesPopover({
               setCreatingFolder(false);
             }}
           >
-            ←
+            <IconChevron dir="left" size={16} />
           </button>
           <button
             type="button"
@@ -196,6 +196,7 @@ export default function FilesPopover({
                     isLast ? "font-bold text-ink" : "text-muted",
                   )}
                   onClick={() => setPath((p) => p.slice(0, offset + idx + 1))}
+                  title={folderLabel(id)}
                 >
                   {folderLabel(id)}
                 </button>
@@ -317,7 +318,7 @@ export default function FilesPopover({
             }}
           >
             <IconFolder />
-            <span className="min-w-0 flex-1 truncate">{f.name}</span>
+            <span className="min-w-0 flex-1 truncate" title={f.name}>{f.name}</span>
             <span className="pop-m">
               {countInFolder(f.id)} <IconChevron dir="right" size={12} />
             </span>
@@ -331,25 +332,31 @@ export default function FilesPopover({
               key={d.id}
               type="button"
               className={cx("pop-row", isCurrent && "on")}
+              title={[d.title || "SOP tanpa judul", d.number].filter(Boolean).join(" · ")}
               onClick={() => {
                 onOpenSop(d.id);
                 onClose();
               }}
             >
               <IconFile />
-              <span className="min-w-0 flex-1 truncate" title={d.number}>{d.title || "SOP tanpa judul"}</span>
-              {isSharedToMe(d) && (
-                <span className="pop-m" title={`Dibagikan ke Anda oleh ${d.ownerName}`} aria-label={`Dibagikan ke Anda oleh ${d.ownerName}`}>
-                  <IconPeople />
+              {/* dua baris: judul selalu dapat lebar penuh, keterangan di bawahnya */}
+              <span className="grid min-w-0 flex-1 text-left">
+                <span className="truncate">{d.title || "SOP tanpa judul"}</span>
+                <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
+                  {isSharedToMe(d) && (
+                    <span role="img" title={`Dibagikan ke Anda oleh ${d.ownerName}`} aria-label={`Dibagikan ke Anda oleh ${d.ownerName}`}>
+                      <IconPeople />
+                    </span>
+                  )}
+                  {d.ownerId !== accountId && <span>{d.ownerName}</span>}
+                  {pendingDecisionBy(d)?.accountId === accountId ? (
+                    <span className="font-semibold text-action">menunggu Anda</span>
+                  ) : docStatusOf(d) !== "draft" ? (
+                    <span>{DOC_STATUS_LABEL[docStatusOf(d)]}</span>
+                  ) : null}
+                  <span>{isCurrent ? "dibuka sekarang" : formatRelativeDate(d.updatedAt)}</span>
                 </span>
-              )}
-              {d.ownerId !== accountId && <span className="pop-m">{d.ownerName}</span>}
-              {pendingDecisionBy(d)?.accountId === accountId ? (
-                <span className="pop-m font-semibold text-action">menunggu Anda</span>
-              ) : docStatusOf(d) !== "draft" ? (
-                <span className="pop-m">{DOC_STATUS_LABEL[docStatusOf(d)]}</span>
-              ) : null}
-              <span className="pop-m">{isCurrent ? "dibuka sekarang" : formatRelativeDate(d.updatedAt)}</span>
+              </span>
             </button>
           );
         })}

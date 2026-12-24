@@ -24,7 +24,7 @@ test("pengaturan menjelaskan tiap bagian dan bisa dinavigasi dengan papan ketik"
   await tabs.getByRole("tab", { name: "Pintasan" }).click();
   await expect(dialog).toContainText("Gunakan pintasan ini saat fokus tidak sedang berada di kolom isian");
   await expect(dialog).toContainText("Tambah langkah di bawahnya");
-  await expect(dialog.getByRole("button", { name: "Buka panduan" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Panduan", exact: true })).toBeVisible();
 });
 
 test("blok pengguna di sidebar langsung membuka Pengaturan, lalu mengakhiri sesi", async ({ page }) => {

@@ -14,7 +14,7 @@ const SETTINGS_TABS = [
   { id: "appearance", label: "Tema aplikasi", description: "Atur tampilan bingkai aplikasi." },
   { id: "account", label: "Akun", description: "Kelola sesi masuk dan akun aplikasi." },
   { id: "data", label: "Data", description: "Cadangkan atau muat isi SOP." },
-  { id: "shortcuts", label: "Pintasan", description: "Lihat tombol cepat untuk tindakan umum dan buka panduan penggunaan." },
+  { id: "shortcuts", label: "Pintasan", description: "Lihat tombol cepat untuk tindakan umum." },
 ] as const;
 
 type SettingsTab = (typeof SETTINGS_TABS)[number]["id"];
@@ -215,6 +215,11 @@ export default function SettingsDialog({
             </button>
           ))}
         </div>
+        {!accountOnly && (
+          <button type="button" className="pop-row min-h-9 w-auto self-start whitespace-nowrap sm:min-h-10 sm:w-full" onClick={onOpenGuide}>
+            Panduan
+          </button>
+        )}
       </div>
 
       <div
@@ -418,11 +423,6 @@ export default function SettingsDialog({
               <h3 className="text-sm font-semibold">Di uraian langkah</h3>
               <p className="mb-3 mt-1 text-xs text-muted">Berlaku saat kursor ada di uraian langkah pada halaman Prosedur.</p>
               {stepShortcuts.map(shortcutRow)}
-            </div>
-            <div className="border-t border-line pt-4">
-              <h3 className="text-sm font-semibold">Panduan penggunaan</h3>
-              <p className="mb-2 mt-1 text-xs text-muted">Buka kembali petunjuk singkat tentang menyusun dan mencetak SOP.</p>
-              <button type="button" className="btn" onClick={onOpenGuide}>Buka panduan</button>
             </div>
           </div>
         )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { abortPendingGets, isAbort } from "@/lib/getRetry";
 import { canCreateSop } from "@/domain/accounts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -21,6 +22,14 @@ export function useEditorDoc(id: string, account: Account | null, sessionReady: 
   const [workspace, setWorkspace] = useState<WorkspaceState>(emptyWorkspace);
   const [prefs, setPrefs] = useState<UiPrefs>(DEFAULT_UI_PREFS);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [retryable, setRetryable] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const reload = useCallback(() => {
+    abortPendingGets();
+    setLoadError(null);
+    setRetryable(false);
+    setAttempt((n) => n + 1);
+  }, []);
   const [saveError, setSaveError] = useState<string | null>(null);
   useEffect(() => onSaveError(setSaveError), []);
   useEffect(() => {
@@ -166,14 +175,17 @@ export function useEditorDoc(id: string, account: Account | null, sessionReady: 
         if (!res || ensured.sop !== loadedSop) await dataAccess.saveSop(ensured.sop);
         useSopStore.getState().setStatus("tersimpan");
       } catch (error) {
-        if (!cancelled) setLoadError(error instanceof Error ? error.message : "Data tidak bisa dimuat. Muat ulang halaman.");
+        if (cancelled || isAbort(error)) return;
+        setRetryable(true);
+        setLoadError(error instanceof Error ? error.message : "Data tidak bisa dimuat.");
       }
     })();
     return () => {
       cancelled = true;
       useSopStore.getState().setSop(null);
     };
-  }, [account, id, router, sessionReady]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- muat ulang hanya bila akunnya berganti, bukan saat tanda tangan atau nama berubah
+  }, [account?.id, id, router, sessionReady, attempt]);
 
   /* simpan otomatis (500 ms) dan catat jejak audit terkelompok: satu entri per bidang setelah pengguna berhenti mengetik (4 dtk) */
   useEffect(() => {
@@ -345,5 +357,5 @@ export function useEditorDoc(id: string, account: Account | null, sessionReady: 
     });
   }, []);
 
-  return { workspace, workspaceRef, commit, replaceSop, runApproval, prefs, updatePrefs, loadError, saveError };
+  return { workspace, workspaceRef, commit, replaceSop, runApproval, prefs, updatePrefs, loadError, retryable, reload, saveError };
 }

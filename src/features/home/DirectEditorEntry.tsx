@@ -5,18 +5,22 @@ import { useRouter } from "next/navigation";
 import { canCreateSop } from "@/domain/accounts";
 import NoSopScreen from "@/features/home/NoSopScreen";
 import { pickStartDoc } from "@/store/access";
-import { dataAccess } from "@/store/dataAccess";
+import { dataAccess, SessionExpiredError } from "@/store/dataAccess";
 import { createBlankSopId } from "@/store/persistence";
 import { useSession } from "@/store/useSession";
 import LoadingScreen from "@/features/brand/LoadingScreen";
+import ErrorScreen from "@/features/brand/ErrorScreen";
+import { abortPendingGets, isAbort } from "@/lib/getRetry";
 
 export default function DirectEditorEntry() {
   const router = useRouter();
-  const { ready, account } = useSession();
+  const { ready, account, error: sessionError, retry: retrySession } = useSession();
+  const [failed, setFailed] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [empty, setEmpty] = useState(false);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || sessionError) return;
     if (!account) {
       router.replace("/masuk");
       return;
@@ -33,19 +37,26 @@ export default function DirectEditorEntry() {
         const target = found ?? (await createBlankSopId());
         if (!cancelled) router.replace(`/editor/${encodeURIComponent(target)}`);
       })
-      .catch(() => {
-        if (!cancelled) router.replace("/masuk");
+      .catch((error: unknown) => {
+        if (cancelled || isAbort(error)) return;
+        if (error instanceof SessionExpiredError) router.replace("/masuk");
+        else setFailed(error instanceof Error ? error.message : "Data tidak bisa dimuat.");
       });
     return () => {
       cancelled = true;
     };
-  }, [account, ready, router]);
+  }, [account, ready, router, sessionError, attempt]);
+
+  const retry = () => {
+    setFailed(null);
+    if (!account) return retrySession();
+    abortPendingGets();
+    setAttempt((n) => n + 1);
+  };
 
   if (empty && account) return <NoSopScreen account={account} />;
 
-  return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-2 p-8 text-muted">
-      <LoadingScreen label="Membuka editor…" />
-    </main>
-  );
+  if (sessionError || failed) return <ErrorScreen message={sessionError ?? failed!} onRetry={retry} />;
+
+  return <LoadingScreen label="Membuka editor…" onRetry={retry} />;
 }

@@ -1,4 +1,5 @@
 import type { ParseResult } from "@/domain/migrate";
+import { getRetry, isAbort } from "@/lib/getRetry";
 import type { Sop } from "@/domain/sop";
 import type { Account } from "@/domain/accounts";
 import { mergeWorkspace } from "./merge";
@@ -62,10 +63,11 @@ export function isRetryableSaveError(error: unknown): boolean {
 async function api<T>(url: string, body?: unknown): Promise<{ status: number; data: T }> {
   let res: Response;
   try {
-    res = await fetch(url, body === undefined
-      ? { cache: "no-store" }
-      : { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  } catch {
+    res = body === undefined
+      ? await getRetry(url)
+      : await fetch(url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  } catch (error) {
+    if (isAbort(error)) throw error;
     throw new TransientError("Tidak bisa menghubungi server. Pastikan aplikasi dan database masih menyala; perubahan dicoba lagi otomatis.");
   }
   const data = await res.json().catch(() => null);
