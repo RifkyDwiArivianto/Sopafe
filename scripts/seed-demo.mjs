@@ -335,7 +335,7 @@ function buildRekrutmenSop(owner, reviewer, approver) {
         "Undang-Undang Nomor 13 Tahun 2003 tentang Ketenagakerjaan beserta perubahannya.\nPeraturan Perusahaan PT Nusantara Mitra Sejahtera Tahun 2025.",
       qualifications:
         "SPV SDM\n- Memahami teknik wawancara berbasis kompetensi dan administrasi kepegawaian.\nManager SDM & User\n- Memiliki kewenangan evaluasi teknis dan manajerial kandidat.",
-      relations: "SOP/SDM/002/2026 Penilaian Kinerja Masa Percobaan.",
+      relations: "SOP/SDM/002/2026 Pengajuan Cuti Tahunan Pegawai.",
       equipment: "Portal rekrutmen, formulir permintaan tenaga kerja, panduan wawancara, dan materi orientasi pegawai baru.",
       warning: "Kandidat tidak diperkenankan mulai bekerja sebelum kontrak kerja ditandatangani dan data kepesertaan jaminan sosial didaftarkan.",
       recording: "",
@@ -509,6 +509,55 @@ function buildArsip2025Sop(owner, reviewer, approver) {
   };
 }
 
+/** SOP SDM yang sudah terbit, supaya tiap divisi punya satu contoh jadi. */
+function buildCutiSop(owner, reviewer, approver) {
+  const base = buildRekrutmenSop(owner, reviewer, approver);
+  return {
+    ...base,
+    id: "sop_demo_cuti",
+    meta: {
+      ...base.meta,
+      title: "Pengajuan Cuti Tahunan Pegawai",
+      number: "SOP/SDM/002/2026",
+      classification: "Internal",
+      purpose: "Memastikan pengajuan cuti tahunan diproses tertib tanpa mengganggu kelancaran pekerjaan unit.",
+      scope: "Berlaku bagi seluruh pegawai tetap dan kontrak yang memiliki hak cuti tahunan.",
+      qualifications: "SPV SDM\n- Memahami ketentuan cuti dan administrasi kepegawaian.",
+      relations: "SOP/SDM/001/2026 Rekrutmen dan Orientasi Pegawai Baru.",
+      equipment: "Formulir pengajuan cuti dan data saldo cuti.",
+      warning: "Pegawai tidak boleh mulai cuti sebelum pengajuan disetujui.",
+      recordingRecords: [{ id: "rec_cuti_1", name: "Formulir pengajuan cuti", responsible: "SPV SDM", location: "Arsip SDM", retention: "2 tahun" }],
+      createdAt: "2026-10-05",
+      effectiveAt: "2026-10-15",
+      reviewAt: "2027-10-15",
+    },
+    status: "published",
+    approval: {
+      owner: person(owner),
+      reviewer: person(reviewer),
+      approver: person(approver),
+      submittedAt: "2026-10-07T09:00:00.000Z",
+      reviewedStamp: { ...person(reviewer), at: "2026-10-09T10:00:00.000Z" },
+      approvedStamp: { ...person(approver), at: "2026-10-12T14:00:00.000Z" },
+    },
+    revisions: [{ version: "1.0", date: "2026-10-12", description: "Penerbitan awal.", createdBy: owner.name, approvedBy: approver.name }],
+    definitions: [{ term: "Saldo cuti", meaning: "Sisa hari cuti tahunan yang masih dapat diambil pegawai." }],
+    relatedDocs: [{ id: "rd_cuti_1", name: "Formulir Pengajuan Cuti", code: "FRM/SDM/03" }],
+    actors: [
+      { id: "a_pegawai", name: "Pegawai" },
+      { id: "a_atasan", name: "Atasan Langsung" },
+      { id: "a_staf_sdm", name: "SPV SDM" },
+    ],
+    steps: [
+      { id: "s1", type: "start", text: "Mulai", actorId: "a_pegawai", next: [{ to: "s2" }] },
+      { id: "s2", type: "document", text: "Mengisi formulir pengajuan cuti paling lambat 7 hari sebelum tanggal cuti", label: "Isi formulir cuti", actorId: "a_pegawai", relatedDocIds: ["rd_cuti_1"], duration: "1 hari kerja", next: [{ to: "s3" }] },
+      { id: "s3", type: "decision", text: "Apakah jadwal cuti tidak mengganggu pekerjaan unit?", label: "Jadwal disetujui?", actorId: "a_atasan", duration: "2 hari kerja", next: [{ to: "s4", label: "Ya" }, { to: "s2", label: "Tidak (ubah jadwal)" }] },
+      { id: "s4", type: "process", text: "Memeriksa saldo cuti, mencatat cuti, dan memberi tahu pegawai", label: "Catat cuti", actorId: "a_staf_sdm", duration: "1 hari kerja", next: [{ to: "s5" }] },
+      { id: "s5", type: "end", text: "Selesai", actorId: "a_staf_sdm", next: [] },
+    ],
+  };
+}
+
 async function main() {
   loadLocalEnv();
   const { DATABASE_URL } = process.env;
@@ -523,34 +572,19 @@ async function main() {
     // Skema dari satu sumber yang sama dengan aplikasi (database/schema.mjs)
     await applySchema(conn);
 
-    // Pengesah demo harus Direktur non-admin: admin dilarang memeriksa/mengesahkan SOP (server/approval.ts), jadi SOP demo akan buntu bila pengesahnya admin
-    const { rows: existingAdmins } = await conn.query(
-      "SELECT id, name, email, title, role, department_id FROM users WHERE is_active = TRUE AND role = 'kepala-divisi' AND is_admin = FALSE ORDER BY created_at ASC LIMIT 1",
+    // Pengesah demo selalu Direktur demo (non-admin: admin dilarang memeriksa/mengesahkan, lihat server/approval.ts)
+    const primaryAdmin = {
+      id: "u_demo_bambang",
+      name: "Ratna Kusumaningrum",
+      email: "ratna@nusantaramitra.example",
+      title: "Direktur",
+      role: "kepala-divisi",
+      departmentId: null,
+    };
+    await conn.query(
+      "INSERT INTO users (id, name, email, title, role, department_id, password_hash, is_admin) VALUES ($1, $2, $3, $4, $5, NULL, $6, FALSE) ON CONFLICT DO NOTHING",
+      [primaryAdmin.id, primaryAdmin.name, primaryAdmin.email, primaryAdmin.title, primaryAdmin.role, hashPassword(DEMO_PASSWORD)],
     );
-    const primaryAdmin = existingAdmins[0] && existingAdmins[0].id !== "u_demo_bambang"
-      ? {
-          id: existingAdmins[0].id,
-          name: existingAdmins[0].name,
-          email: existingAdmins[0].email,
-          title: existingAdmins[0].title || "Administrator",
-          role: existingAdmins[0].role,
-          departmentId: existingAdmins[0].department_id,
-        }
-      : {
-          id: "u_demo_bambang",
-          name: "Ratna Kusumaningrum",
-          email: "ratna@nusantaramitra.example",
-          title: "Direktur",
-          role: "kepala-divisi",
-          departmentId: null,
-        };
-
-    if (primaryAdmin.id === "u_demo_bambang") {
-      await conn.query(
-        "INSERT INTO users (id, name, email, title, role, department_id, password_hash, is_admin) VALUES ($1, $2, $3, $4, $5, NULL, $6, FALSE) ON CONFLICT DO NOTHING",
-        [primaryAdmin.id, primaryAdmin.name, primaryAdmin.email, primaryAdmin.title, primaryAdmin.role, hashPassword(DEMO_PASSWORD)],
-      );
-    }
 
     // Buat akun demo lintas departemen (tidak menimpa akun yang sudah ada)
     const demoPasswordHash = hashPassword(DEMO_PASSWORD);
@@ -561,9 +595,9 @@ async function main() {
       );
     }
 
-    /* akun demo yang sudah ada ikut diganti nama dan emailnya, tanpa mengosongkan database */
-    for (const u of [...DEMO_USERS, ...(primaryAdmin.id === "u_demo_bambang" ? [primaryAdmin] : [])]) {
-      await conn.query("UPDATE users SET name = $1, email = $2 WHERE id = $3", [u.name, u.email, u.id]);
+    /* akun demo yang sudah ada dikembalikan: nama, email, jabatan, dan status aktif */
+    for (const u of [...DEMO_USERS, primaryAdmin]) {
+      await conn.query("UPDATE users SET name = $1, email = $2, title = $3, role = $4, department_id = $5, is_active = TRUE WHERE id = $6", [u.name, u.email, u.title, u.role, u.departmentId, u.id]);
     }
 
     const byId = Object.fromEntries(DEMO_USERS.map((u) => [u.id, u]));
@@ -715,6 +749,8 @@ async function main() {
     // 9-10. Dua SOP berstatus Ditinjau (SOP/PLY/003/2026 untuk Wahyu, SOP/KEU/002/2026 untuk Danang) sebagai data demo alur pemeriksaan.
     const sopSuratLayanan = buildSuratLayananSop(siti, rizal, primaryAdmin);
     const sopReimburse = buildReimburseSop(dewi, agus, primaryAdmin);
+
+    const sopCuti = buildCutiSop(nadia, ahmad, primaryAdmin);
 
     const docs = {
       [sopSuratMasuk.id]: {
@@ -895,6 +931,31 @@ async function main() {
         ownerDepartmentId: "pel",
       },
 
+      [sopCuti.id]: {
+        id: sopCuti.id,
+        title: sopCuti.meta.title,
+        number: sopCuti.meta.number,
+        folderId: "f-sdm",
+        updatedAt: "2026-10-12T14:00:00.000Z",
+        shared: true,
+        activeDraftId: "dr_cuti",
+        drafts: [{ id: "dr_cuti", name: "Draf 1.0", updatedAt: "2026-10-12T14:00:00.000Z", sop: sopCuti }],
+        versions: [{ id: "ver_cuti_1", version: "1.0", label: "v1.0", note: "Terbit perdana.", createdAt: "2026-10-12T14:00:00.000Z", sop: sopCuti }],
+        history: [
+          { id: "hx_ct_1", date: "07 Okt", initials: initialsOf(nadia.name), text: `${nadia.name} mengajukan SOP`, time: "09.00" },
+          { id: "hx_ct_2", date: "12 Okt", initials: initialsOf(primaryAdmin.name), text: `${primaryAdmin.name} menerbitkan v1.0`, time: "14.00" },
+        ],
+        comments: [],
+        shares: [
+          { id: "sh_ct_1", initials: initialsOf(nadia.name), name: nadia.name, role: "Pemilik", accountId: nadia.id },
+          { id: "sh_ct_2", initials: initialsOf(ahmad.name), name: ahmad.name, role: "Dapat melihat", accountId: ahmad.id },
+          { id: "sh_ct_3", initials: initialsOf(primaryAdmin.name), name: primaryAdmin.name, role: "Dapat melihat", accountId: primaryAdmin.id },
+        ],
+        ownerId: nadia.id,
+        ownerName: nadia.name,
+        ownerDepartmentId: "sdm",
+      },
+
       [sopRekrutmen.id]: {
         id: sopRekrutmen.id,
         title: sopRekrutmen.meta.title,
@@ -1035,6 +1096,7 @@ async function main() {
       { id: "au_demo_9", at: "2026-12-13T16:00:00.000Z", actorId: hendra.id, actor: hendra.name, kind: "obsolete", docId: sopArsip2025.id, number: sopArsip2025.meta.number, detail: "Ditandai tidak berlaku" },
       { id: "au_demo_10", at: "2026-12-13T11:30:00.000Z", actorId: primaryAdmin.id, actor: primaryAdmin.name, kind: "created", docId: sopCapa.id, number: sopCapa.meta.number, detail: `SOP dibuat dengan nomor ${sopCapa.meta.number}` },
       { id: "au_demo_11", at: "2026-12-13T09:15:00.000Z", actorId: rina.id, actor: rina.name, kind: "created", docId: sopLab.id, number: sopLab.meta.number, detail: `SOP dibuat dengan nomor ${sopLab.meta.number}` },
+      { id: "au_demo_14", at: "2026-10-12T14:00:00.000Z", actorId: primaryAdmin.id, actor: primaryAdmin.name, kind: "published", docId: sopCuti.id, number: sopCuti.meta.number, detail: "SOP v1.0 diterbitkan" },
       overlapAudit(sopSuratLayanan, siti, sopSuratLayanan.approval.submittedAt, "au_demo_12"),
       overlapAudit(sopReimburse, dewi, sopReimburse.approval.submittedAt, "au_demo_13"),
     ];
@@ -1063,7 +1125,7 @@ async function main() {
         "SEK/2026": 2,
         "KEU/2026": 2,
         "PLY/2026": 3,
-        "SDM/2026": 1,
+        "SDM/2026": 2,
         "UMUM/2026": 1,
         "SEK/2025": 1,
       },
@@ -1071,9 +1133,9 @@ async function main() {
     };
 
     applySignatures(workspace);
-    /* hanya mengisi yang kosong: TTD yang digambar sendiri tidak ditimpa */
+    /* data demo dikembalikan seperti semula, termasuk TTD akun demo */
     for (const [id, signature] of Object.entries(SIGNATURES)) {
-      await conn.query("UPDATE users SET signature = $1 WHERE id = $2 AND signature IS NULL", [signature, id]);
+      await conn.query("UPDATE users SET signature = $1 WHERE id = $2", [signature, id]);
     }
 
     const json = JSON.stringify(workspace);
