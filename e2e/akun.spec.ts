@@ -17,15 +17,15 @@ test("halaman masuk memakai autentikasi server dan sesi dapat diakhiri", async (
   expect(axeRes.violations.map((x) => x.id)).toEqual([]);
 
   // Login memakai akun demo yang dibuat di database uji.
-  await masuk(page, "Rina Maharani");
+  await masuk(page, "Laras Wulandari");
   const sidebar = page.locator("#sidebar");
-  await expect(sidebar).toContainText("Rina Maharani");
+  await expect(sidebar).toContainText("Laras Wulandari");
 
   // Keluar dilakukan melalui pengaturan akun dan menghapus sesi server.
   await bukaPengaturan(page);
   const settings = page.getByRole("dialog", { name: "Pengaturan" });
   await settings.getByRole("tab", { name: "Akun" }).click();
-  await expect(settings).toContainText("rina@nusantaramitra.example");
+  await expect(settings).toContainText("laras@nusantaramitra.example");
   await settings.getByRole("button", { name: "Keluar dari akun" }).click();
   await expect(page).toHaveURL(/\/masuk$/);
   await expect(page.getByLabel("Email")).toBeVisible();

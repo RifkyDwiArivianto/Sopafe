@@ -8,21 +8,21 @@ export async function bukaPengaturan(page: Page) {
 /** Kredensial akun simulasi yang dibuat oleh scripts/seed-demo.mjs untuk database uji. */
 const DEMO_PASSWORD = "DemoSop2026!#1234";
 const DEMO_USERS: Record<string, string> = {
-  "Rina Maharani": "rina@nusantaramitra.example",
-  "Hendra Wijaya": "hendra@nusantaramitra.example",
-  "Dewi Lestari": "dewi@nusantaramitra.example",
-  "Agus Santoso": "agus@nusantaramitra.example",
-  "Siti Aminah": "siti@nusantaramitra.example",
-  "Rizal Pratama": "rizal@nusantaramitra.example",
-  "Nadia Kusuma": "nadia@nusantaramitra.example",
-  "Ahmad Fauzi": "ahmad@nusantaramitra.example",
+  "Laras Wulandari": "laras@nusantaramitra.example",
+  "Bagus Prakoso": "bagus@nusantaramitra.example",
+  "Sekar Ayuningtyas": "sekar@nusantaramitra.example",
+  "Danang Wibowo": "danang@nusantaramitra.example",
+  "Endah Puspitasari": "endah@nusantaramitra.example",
+  "Wahyu Nugroho": "wahyu@nusantaramitra.example",
+  "Ratri Handayani": "ratri@nusantaramitra.example",
+  "Galih Saputro": "galih@nusantaramitra.example",
 };
 
 /**
  * Masuk melalui formulir autentikasi aplikasi yang sebenarnya.
  * Bila masih ada sesi dari tes sebelumnya, sesi itu diakhiri terlebih dahulu.
  */
-export async function masuk(page: Page, nama = "Rina Maharani", opsi: { panduan?: boolean } = {}) {
+export async function masuk(page: Page, nama = "Laras Wulandari", opsi: { panduan?: boolean } = {}) {
   const email = DEMO_USERS[nama];
   if (!email) throw new Error(`Akun demo "${nama}" belum terdaftar di helper E2E.`);
 

@@ -47,64 +47,64 @@ const DEMO_PASSWORD = "DemoSop2026!#1234";
 const DEMO_USERS = [
   {
     id: "u_demo_rina",
-    name: "Rina Maharani",
-    email: "rina@nusantaramitra.example",
+    name: "Laras Wulandari",
+    email: "laras@nusantaramitra.example",
     title: "SPV Kesekretariatan",
     role: "staf",
     departmentId: "sek",
   },
   {
     id: "u_demo_hendra",
-    name: "Hendra Wijaya",
-    email: "hendra@nusantaramitra.example",
+    name: "Bagus Prakoso",
+    email: "bagus@nusantaramitra.example",
     title: "Manager Kesekretariatan",
     role: "kepala-bagian",
     departmentId: "sek",
   },
   {
     id: "u_demo_dewi",
-    name: "Dewi Lestari",
-    email: "dewi@nusantaramitra.example",
+    name: "Sekar Ayuningtyas",
+    email: "sekar@nusantaramitra.example",
     title: "SPV Keuangan",
     role: "staf",
     departmentId: "keu",
   },
   {
     id: "u_demo_agus",
-    name: "Agus Santoso",
-    email: "agus@nusantaramitra.example",
+    name: "Danang Wibowo",
+    email: "danang@nusantaramitra.example",
     title: "Manager Keuangan",
     role: "kepala-bagian",
     departmentId: "keu",
   },
   {
     id: "u_demo_siti",
-    name: "Siti Aminah",
-    email: "siti@nusantaramitra.example",
+    name: "Endah Puspitasari",
+    email: "endah@nusantaramitra.example",
     title: "SPV Pelayanan Publik",
     role: "staf",
     departmentId: "pel",
   },
   {
     id: "u_demo_rizal",
-    name: "Rizal Pratama",
-    email: "rizal@nusantaramitra.example",
+    name: "Wahyu Nugroho",
+    email: "wahyu@nusantaramitra.example",
     title: "Manager Pelayanan Publik",
     role: "kepala-bagian",
     departmentId: "pel",
   },
   {
     id: "u_demo_nadia",
-    name: "Nadia Kusuma",
-    email: "nadia@nusantaramitra.example",
+    name: "Ratri Handayani",
+    email: "ratri@nusantaramitra.example",
     title: "SPV SDM",
     role: "staf",
     departmentId: "sdm",
   },
   {
     id: "u_demo_ahmad",
-    name: "Ahmad Fauzi",
-    email: "ahmad@nusantaramitra.example",
+    name: "Galih Saputro",
+    email: "galih@nusantaramitra.example",
     title: "Manager SDM",
     role: "kepala-bagian",
     departmentId: "sdm",
@@ -527,7 +527,7 @@ async function main() {
     const { rows: existingAdmins } = await conn.query(
       "SELECT id, name, email, title, role, department_id FROM users WHERE is_active = TRUE AND role = 'kepala-divisi' AND is_admin = FALSE ORDER BY created_at ASC LIMIT 1",
     );
-    const primaryAdmin = existingAdmins[0]
+    const primaryAdmin = existingAdmins[0] && existingAdmins[0].id !== "u_demo_bambang"
       ? {
           id: existingAdmins[0].id,
           name: existingAdmins[0].name,
@@ -538,14 +538,14 @@ async function main() {
         }
       : {
           id: "u_demo_bambang",
-          name: "Bambang Prasetyo",
-          email: "bambang@nusantaramitra.example",
+          name: "Ratna Kusumaningrum",
+          email: "ratna@nusantaramitra.example",
           title: "Direktur",
           role: "kepala-divisi",
           departmentId: null,
         };
 
-    if (!existingAdmins[0]) {
+    if (primaryAdmin.id === "u_demo_bambang") {
       await conn.query(
         "INSERT INTO users (id, name, email, title, role, department_id, password_hash, is_admin) VALUES ($1, $2, $3, $4, $5, NULL, $6, FALSE) ON CONFLICT DO NOTHING",
         [primaryAdmin.id, primaryAdmin.name, primaryAdmin.email, primaryAdmin.title, primaryAdmin.role, hashPassword(DEMO_PASSWORD)],
@@ -559,6 +559,11 @@ async function main() {
         "INSERT INTO users (id, name, email, title, role, department_id, password_hash, is_admin) VALUES ($1, $2, $3, $4, $5, $6, $7, FALSE) ON CONFLICT DO NOTHING",
         [u.id, u.name, u.email, u.title, u.role, u.departmentId, demoPasswordHash],
       );
+    }
+
+    /* akun demo yang sudah ada ikut diganti nama dan emailnya, tanpa mengosongkan database */
+    for (const u of [...DEMO_USERS, ...(primaryAdmin.id === "u_demo_bambang" ? [primaryAdmin] : [])]) {
+      await conn.query("UPDATE users SET name = $1, email = $2 WHERE id = $3", [u.name, u.email, u.id]);
     }
 
     const byId = Object.fromEntries(DEMO_USERS.map((u) => [u.id, u]));
@@ -707,7 +712,7 @@ async function main() {
     // 8. Arsip 2025 (Obsolete)
     const sopArsip2025 = buildArsip2025Sop(rina, hendra, primaryAdmin);
 
-    // 9-10. Dua SOP berstatus Ditinjau (SOP/PLY/003/2026 untuk Rizal, SOP/KEU/002/2026 untuk Agus) sebagai data demo alur pemeriksaan.
+    // 9-10. Dua SOP berstatus Ditinjau (SOP/PLY/003/2026 untuk Wahyu, SOP/KEU/002/2026 untuk Danang) sebagai data demo alur pemeriksaan.
     const sopSuratLayanan = buildSuratLayananSop(siti, rizal, primaryAdmin);
     const sopReimburse = buildReimburseSop(dewi, agus, primaryAdmin);
 
@@ -927,7 +932,7 @@ async function main() {
         versions: [],
         history: [
           { id: "hx_cp_1", date: "12 Des", initials: initialsOf(primaryAdmin.name), text: `${primaryAdmin.name} membuat draf awal dari template ISO 9001`, time: "14.15" },
-          { id: "hx_cp_2", date: "13 Des", initials: initialsOf(primaryAdmin.name), text: `${primaryAdmin.name} membagikan draf ke Hendra Wijaya`, time: "11.30" },
+          { id: "hx_cp_2", date: "13 Des", initials: initialsOf(primaryAdmin.name), text: `${primaryAdmin.name} membagikan draf ke Bagus Prakoso`, time: "11.30" },
         ],
         comments: [
           {

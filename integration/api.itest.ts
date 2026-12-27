@@ -43,25 +43,25 @@ describe("login dan sesi", () => {
     const blocked = await call("POST", "/api/auth/login", { body: { email: "hantu@uji.id", password: "salah-salah-salah" } });
     expect(blocked.status).toBe(429);
     expect(Number(blocked.headers.get("retry-after"))).toBeGreaterThan(0);
-    await login("rina"); // tidak terpengaruh
+    await login("laras"); // tidak terpengaruh
   });
 
   it("Keluar mencabut semua sesi akun itu, di perangkat mana pun; masuk lagi berfungsi", async () => {
-    const a = await login("nadia");
-    const b = await login("nadia");
+    const a = await login("ratri");
+    const b = await login("ratri");
     expect((await getWs(a.cookie)).status).toBe(200);
     expect((await call("POST", "/api/auth/logout", { cookie: b.cookie })).status).toBe(200);
     expect((await getWs(a.cookie)).status).toBe(401);
     expect((await getWs(b.cookie)).status).toBe(401);
-    expect((await getWs((await login("nadia")).cookie)).status).toBe(200);
+    expect((await getWs((await login("ratri")).cookie)).status).toBe(200);
   });
 });
 
 describe("kelola akun oleh admin", () => {
   it("jabatan hanya admin yang boleh mengubah; nama boleh diubah sendiri", async () => {
-    const rina = await login("rina");
+    const rina = await login("laras");
     expect((await call("PATCH", "/api/accounts/me", { cookie: rina.cookie, body: { name: rina.account.name, title: "Direktur" } })).status).toBe(403);
-    expect((await call("PATCH", "/api/accounts/me", { cookie: rina.cookie, body: { name: "Rina Maharani" } })).status).toBe(200);
+    expect((await call("PATCH", "/api/accounts/me", { cookie: rina.cookie, body: { name: "Laras Wulandari" } })).status).toBe(200);
     expect((await call("PATCH", "/api/accounts/u_demo_rina", { cookie: rina.cookie, body: { title: "Direktur" } })).status).toBe(403);
     const admin = await login(ADMIN.email, ADMIN.password);
     const res = await call<{ account: { title: string } }>("PATCH", "/api/accounts/u_demo_rina", { cookie: admin.cookie, body: { title: "Staf Senior Sekretariat" } });
@@ -70,24 +70,24 @@ describe("kelola akun oleh admin", () => {
   });
 
   it("reset kata sandi membatalkan sesi lama; kata sandi lama tidak berlaku, yang baru berlaku", async () => {
-    const dewi = await login("dewi");
+    const dewi = await login("sekar");
     const admin = await login(ADMIN.email, ADMIN.password);
     expect((await call("PATCH", "/api/accounts/u_demo_dewi", { cookie: admin.cookie, body: { password: "pendek" } })).status).toBe(400);
     expect((await call("PATCH", "/api/accounts/u_demo_dewi", { cookie: admin.cookie, body: { password: "kata-sandi-baru-123" } })).status).toBe(200);
     expect((await getWs(dewi.cookie)).status).toBe(401);
-    expect((await call("POST", "/api/auth/login", { body: { email: email("dewi"), password: DEMO_PASSWORD } })).status).toBe(401);
-    await login("dewi", "kata-sandi-baru-123");
-    // Kembalikan kata sandi demo: database yang sama dipakai tes e2e sesudahnya, yang masuk sebagai Dewi dengan kata sandi demo.
+    expect((await call("POST", "/api/auth/login", { body: { email: email("sekar"), password: DEMO_PASSWORD } })).status).toBe(401);
+    await login("sekar", "kata-sandi-baru-123");
+    // Kembalikan kata sandi demo: database yang sama dipakai tes e2e sesudahnya, yang masuk sebagai Sekar dengan kata sandi demo.
     expect((await call("PATCH", "/api/accounts/u_demo_dewi", { cookie: admin.cookie, body: { password: DEMO_PASSWORD } })).status).toBe(200);
-    await login("dewi");
+    await login("sekar");
   });
 
   it("menonaktifkan akun: sesi berjalan langsung ditolak dan tidak bisa masuk; admin tidak bisa dinonaktifkan", async () => {
-    const siti = await login("siti");
+    const siti = await login("endah");
     const admin = await login(ADMIN.email, ADMIN.password);
     expect((await call("PATCH", "/api/accounts/u_demo_siti", { cookie: admin.cookie, body: { active: false } })).status).toBe(200);
     expect((await getWs(siti.cookie)).status).toBe(401);
-    expect((await call("POST", "/api/auth/login", { body: { email: email("siti"), password: DEMO_PASSWORD } })).status).toBe(401);
+    expect((await call("POST", "/api/auth/login", { body: { email: email("endah"), password: DEMO_PASSWORD } })).status).toBe(401);
     const adminId = admin.account.id;
     expect((await call("PATCH", `/api/accounts/${adminId}`, { cookie: admin.cookie, body: { active: false } })).status).toBe(422);
   });
@@ -102,7 +102,9 @@ describe("persetujuan berjenjang pada database sungguhan", () => {
     const sop = activeSop(inReview!);
     const reviewerId = sop.approval.reviewer?.accountId ?? "";
     expect(reviewerId, "SOP review harus punya pemeriksa").toMatch(/^u_demo_/);
-    const reviewerKey = reviewerId.replace("u_demo_", "");
+    /* id akun demo tetap, emailnya memakai nama depan yang sekarang */
+    const EMAIL_KEY: Record<string, string> = { u_demo_rina: "laras", u_demo_hendra: "bagus", u_demo_dewi: "sekar", u_demo_agus: "danang", u_demo_siti: "endah", u_demo_rizal: "wahyu", u_demo_nadia: "ratri", u_demo_ahmad: "galih" };
+    const reviewerKey = EMAIL_KEY[reviewerId];
     const submittedAt = sop.approval.submittedAt ?? null;
 
     // admin dilarang memutuskan
@@ -126,7 +128,7 @@ describe("persetujuan berjenjang pada database sungguhan", () => {
     expect(activeSop(first.json.workspace.docs[inReview!.id]).status).toBe("approved");
 
     // Direktur mengesahkan
-    const director = await login("bambang");
+    const director = await login("ratna");
     expect((await call("PUT", "/api/accounts/me/signature", { cookie: director.cookie, body: { signature: SIGNATURE } })).status).toBe(200);
     const afterFirst = (await getWs(director.cookie)).json.workspace.docs[inReview!.id];
     const second = await decide(director.cookie, { action: "approve", seenSubmittedAt: activeSop(afterFirst).approval.submittedAt ?? null });
@@ -198,8 +200,8 @@ describe("penomoran dan aturan integritas melalui API", () => {
   };
 
   it("dua penyusun yang mengusulkan nomor sama mendapat nomor berbeda dari server; semua nomor di database unik", async () => {
-    const a = await login("rina");
-    const b = await login("hendra");
+    const a = await login("laras");
+    const b = await login("bagus");
     const first = await submitDoc(a.cookie, a.account, fresh(a.account, "itest-doc-a"));
     expect(first.status, JSON.stringify(first.json)).toBe(200);
     const numberA = (await getWs(a.cookie)).json.workspace.docs["itest-doc-a"].number;
@@ -223,7 +225,7 @@ describe("penomoran dan aturan integritas melalui API", () => {
   });
 
   it("nomor yang sudah diberikan, riwayat, dan penghapusan SOP dijaga server", async () => {
-    const rina = await login("rina");
+    const rina = await login("laras");
     const { workspace, revision } = (await getWs(rina.cookie)).json;
     const mine = Object.values(workspace.docs).find((d) => d.ownerId === rina.account.id)!;
     const put = (docs: Record<string, DocRecord>) => call<{ error?: string }>("PUT", "/api/workspace", { cookie: rina.cookie, body: { workspace: { ...workspace, docs }, baseRevision: revision } });
@@ -250,7 +252,7 @@ describe("alih kepemilikan SOP yatim", () => {
   type Group = { ownerId: string; ownerName: string; docs: { id: string; blocked: boolean }[] };
 
   it("hanya admin yang boleh; SOP milik akun nonaktif bisa dialihkan ke akun aktif dan tercatat di audit", async () => {
-    const rina = await login("rina");
+    const rina = await login("laras");
     expect((await call("GET", "/api/orphans", { cookie: rina.cookie })).status).toBe(403);
     expect((await call("POST", "/api/orphans", { cookie: rina.cookie, body: { fromId: "x", toId: "y" } })).status).toBe(403);
 

@@ -8,7 +8,7 @@ test("tanpa sesi, membuka editor diarahkan ke layar masuk", async ({ page }) => 
 });
 
 test("setelah masuk, SOP baru langsung bernomor otomatis, terkunci, dan unitnya terisi dari akun", async ({ page }) => {
-  await masuk(page, "Dewi Lestari");
+  await masuk(page, "Sekar Ayuningtyas");
   await bukaTab(page, "Identitas");
   const nomor = page.getByLabel("Nomor SOP");
   await expect(nomor).toHaveValue(/^SOP\/KEU\/\d{3}\/\d{4}$/);
@@ -22,10 +22,10 @@ test("setelah masuk, SOP baru langsung bernomor otomatis, terkunci, dan unitnya 
 });
 
 test("SOP milik satu akun tidak bisa dibuka akun lain yang belum diberi akses", async ({ page }) => {
-  await masuk(page, "Rina Maharani");
+  await masuk(page, "Laras Wulandari");
   const milikRina = page.url();
 
-  await masuk(page, "Dewi Lestari"); // masuk() mengakhiri sesi Rina lebih dulu
+  await masuk(page, "Sekar Ayuningtyas"); // masuk() mengakhiri sesi Laras lebih dulu
 
   await page.goto(milikRina);
   await expect(page.getByRole("heading", { level: 1, name: "SOP ini tidak bisa dibuka" })).toBeVisible();
@@ -33,7 +33,7 @@ test("SOP milik satu akun tidak bisa dibuka akun lain yang belum diberi akses", 
 });
 
 test("dengan sesi aktif, membuka halaman masuk langsung membawa ke editor", async ({ page }) => {
-  await masuk(page, "Rina Maharani");
+  await masuk(page, "Laras Wulandari");
   await page.goto("/masuk");
   await expect(page).toHaveURL(/\/editor\//);
 });

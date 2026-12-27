@@ -1,7 +1,7 @@
 /**
  * Data demo dua SOP berstatus "Ditinjau" untuk seed-demo.mjs:
- *   A. SOP/PLY/003/2026  Penanganan Surat Masuk Layanan Publik  (Pelayanan Publik, pemeriksa Rizal)
- *   B. SOP/KEU/002/2026  Penggantian Biaya Operasional (Reimbursement)  (Keuangan, pemeriksa Agus)
+ *   A. SOP/PLY/003/2026  Penanganan Surat Masuk Layanan Publik  (Pelayanan Publik, pemeriksa Wahyu)
+ *   B. SOP/KEU/002/2026  Penggantian Biaya Operasional (Reimbursement)  (Keuangan, pemeriksa Danang)
  * Keduanya sengaja mirip dengan SOP terbit lain; fitur pemeriksaan kemiripan sudah dihapus, datanya tetap dipakai
  * sebagai contoh alur peninjauan dan keterkaitan antar-SOP.
  */

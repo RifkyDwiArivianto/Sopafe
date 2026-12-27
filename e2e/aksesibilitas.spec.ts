@@ -8,7 +8,7 @@ const VIEWPORTS = [
 ];
 
 async function startFromTemplate(page: Page, slug = "surat-desa", opsi: { panduan?: boolean } = {}) {
-  await masuk(page, "Rina Maharani", opsi);
+  await masuk(page, "Laras Wulandari", opsi);
   await page.goto(`/template/${slug}`);
   await page.getByRole("button", { name: "Pakai template ini" }).click();
   await expect(page).toHaveURL(/\/editor\/sop_/);
@@ -76,7 +76,7 @@ test.describe("keyboard dan panduan", () => {
   test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
   test("tautan lewati, panah pada tab, dan panduan tampil sekali", async ({ page }) => {
     // panduan muncul pada pembukaan editor pertama, yaitu tepat setelah masuk
-    await masuk(page, "Rina Maharani", { panduan: false });
+    await masuk(page, "Laras Wulandari", { panduan: false });
     await expect(panduan(page)).toBeVisible();
     await panduan(page).getByRole("button", { name: "Mengerti" }).click();
     await expect(panduan(page)).toBeHidden();
