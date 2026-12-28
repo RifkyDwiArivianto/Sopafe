@@ -31,8 +31,8 @@ describe("ApprovalForm: riwayat per orang", () => {
 
   it("tombol Riwayat muncul di kartu orang yang punya keputusan, tidak di kartu lain", () => {
     const html = render(sop, [rejected]);
-    expect(html).toContain("Riwayat (1)");
-    expect(html.match(/Riwayat \(\d+\)/g)).toHaveLength(1);
+    expect(html).toContain("Aktivitas (1)");
+    expect(html.match(/Aktivitas \(\d+\)/g)).toHaveLength(1);
   });
 
   it("tanpa riwayat tidak ada tombol; bar merah penolakan tidak ditampilkan", () => {

@@ -39,6 +39,12 @@ export const IconInfo = () => (
   </svg>
 );
 
+export const IconBook = () => (
+  <svg {...base}>
+    <path d="M5 4.5A1.5 1.5 0 0 1 6.500 3H19v15H6.5A1.5 1.5 0 0 0 5 19.500z" />
+    <path d="M5 19.5A1.5 1.5 0 0 0 6.500 21H19v-3" />
+  </svg>
+);
 export const IconDoc = () => (
   <svg {...base}>
     <path d="M7 8V3h10v5" />

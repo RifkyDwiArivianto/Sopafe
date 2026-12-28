@@ -65,7 +65,7 @@ const BAGIAN: Bagian[] = [
     isi: (
       <>
         <Sub>Alur persetujuan</Sub>
-        <p className="mt-1.5">Penyusun (SPV) &rarr; pemeriksa (Manager) &rarr; pengesah (Direktur). SOP yang disusun Manager langsung diajukan ke Direktur. Status dokumen: Draf, Ditinjau, Disetujui, lalu Terbit.</p>
+        <p className="mt-1.5">Penyusun (SPV) &rarr; pemeriksa (Manager) &rarr; pengesah (Direktur). SOP yang disusun Manager langsung diajukan ke Direktur. Status dokumen: Draf, Menunggu pemeriksaan, Menunggu pengesahan, Berlaku, lalu Dicabut.</p>
         <Sub>Mengajukan</Sub>
         <Ol>
           <li>Buat tanda tangan Anda di <B>Pengaturan &rarr; Akun</B> (cukup sekali).</li>
@@ -82,7 +82,7 @@ const BAGIAN: Bagian[] = [
         <Sub>Setelah terbit</Sub>
         <Ul>
           <li><B>Riwayat revisi</B> terisi otomatis dari versi yang terbit.</li>
-          <li><B>Buat versi baru</B>: pilih versi minor atau mayor. Nomor SOP tetap; versi lama menjadi Tidak berlaku saat versi baru terbit.</li>
+          <li><B>Mulai revisi</B>: pilih versi minor atau mayor. Nomor SOP tetap; versi lama digantikan saat versi baru berlaku.</li>
           <li><B>Daftar distribusi</B>: unit atau jabatan penerima salinan, beserta medianya.</li>
         </Ul>
       </>

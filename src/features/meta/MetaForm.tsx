@@ -1,5 +1,6 @@
 "use client";
 
+import { DOC_STATUS_LABEL } from "@/domain/sop";
 import { useRef, useState } from "react";
 import { useSopStore } from "@/store/sopStore";
 import { logoFromFile } from "@/lib/files";
@@ -85,9 +86,9 @@ export default function MetaForm({ sop, ownerName, readOnly = false }: { sop: So
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-semibold">Identitas SOP</h2>
-          <p className="text-sm text-muted">{readOnly ? "Dokumen terkunci; hanya dapat dibaca." : "Isi identitas dan tanggal dokumen."} · {identityComplete} dari {identityRequired.length} bidang wajib terisi</p>
+          <p className="text-sm text-muted">{readOnly ? "Hanya dapat dibaca." : "Isi identitas dan tanggal dokumen."} · {identityComplete} dari {identityRequired.length} bidang wajib terisi</p>
         </div>
-        <span className="rounded-full bg-action-soft px-3 py-1 text-sm font-semibold text-action-strong">{sop.status === "draft" ? "Draf" : sop.status === "review" ? "Ditinjau" : sop.status === "approved" ? "Disetujui" : sop.status === "published" ? "Terbit" : "Tidak berlaku"}</span>
+        <span className="rounded-full bg-action-soft px-3 py-1 text-sm font-semibold text-action-strong">{DOC_STATUS_LABEL[sop.status]}</span>
       </header>
       {GROUPS.map((g) => (
         <fieldset key={g.title} className="grid min-w-0 grid-cols-1 gap-4 border-t border-ink pt-3">

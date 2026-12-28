@@ -128,7 +128,8 @@ export default function EditorShell({ id }: { id: string }) {
   const tabIssues = useMemo(() => {
     const out = {} as Record<WorkspaceTab, { n: number; error: boolean }>;
     (Object.keys(tabIssueList) as WorkspaceTab[]).forEach((k) => {
-      out[k] = { n: tabIssueList[k].length, error: tabIssueList[k].some((i) => i.severity === "error") };
+      const n = tabIssueList[k].filter((i) => i.severity === "error").length;
+      out[k] = { n, error: n > 0 };
     });
     return out;
   }, [tabIssueList]);
@@ -411,14 +412,14 @@ export default function EditorShell({ id }: { id: string }) {
       <div className="min-w-0 flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] lg:pb-0 print:pb-0">
         <header className="top-bar no-print sm:sticky sm:top-0 sm:z-30">
           <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-2.5 gap-y-2 sm:flex-nowrap px-4 py-2 sm:px-6">
-            <Link href="/" className="font-sans text-lg font-semibold text-ink lg:hidden">
+            <Link href="/" className="hidden font-sans text-lg font-semibold text-ink sm:inline lg:hidden">
               Sopafe
             </Link>
 
             <button
               ref={filesBtnRef}
               type="button"
-              className="btn min-h-9 border-0 bg-action-soft px-2.5 text-sm text-ink hover:bg-head"
+              className="btn relative min-h-9 border-0 bg-action-soft px-2.5 text-sm text-ink hover:bg-head"
               onClick={() => setOverlay((o) => (o === "files" ? null : "files"))}
               aria-expanded={overlay === "files"}
             >
@@ -426,7 +427,7 @@ export default function EditorShell({ id }: { id: string }) {
               <span>{filesRootLabel(workspace, account)}</span>
               {waitingForMe.length > 0 && (
                 <span
-                  className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-action px-1 text-xs font-bold text-white"
+                  className="absolute -right-1.5 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-action px-1 text-[10px] font-bold text-white ring-2 ring-surface"
                   title={`${waitingForMe.length} SOP menunggu keputusan Anda`}
                   aria-label={`${waitingForMe.length} SOP menunggu keputusan Anda`}
                 >
@@ -476,19 +477,7 @@ export default function EditorShell({ id }: { id: string }) {
             )}
             {access && access.level !== "explicit" && docRecord && (
               <span className="hidden rounded-full bg-head px-2.5 py-1 text-xs text-muted md:inline-flex">
-                {access.level === "published" ? "Hanya baca · SOP terbit" : "Hanya baca · milik"} {docRecord.ownerName}
-              </span>
-            )}
-            {access?.level === "explicit" && sop.status === "draft" && docRecord && account && docRecord.ownerId !== account.id && (
-              <span className="hidden rounded-full bg-head px-2.5 py-1 text-xs text-muted md:inline-flex">
-                {myRole === "Dapat melihat" ? (
-                  <span className="inline-flex items-center gap-1">
-                    <IconLock />
-                    Dibagikan · Hanya lihat
-                  </span>
-                ) : (
-                  `Dibagikan oleh ${docRecord.ownerName} · Bisa edit`
-                )}
+                {access.level === "published" ? "Hanya baca · SOP berlaku" : "Hanya baca · milik"} {docRecord.ownerName}
               </span>
             )}
 
@@ -516,14 +505,14 @@ export default function EditorShell({ id }: { id: string }) {
                   Beri keputusan
                 </button>
               )}
-              <button
+              <span className={tab === "pratinjau" ? undefined : "max-sm:hidden"}><button
                 type="button"
                 className={cx("btn min-h-9 px-3.5 text-sm", tab === "pratinjau" && !isDecider && "btn-primary")}
                 onClick={tab === "pratinjau" ? printNow : () => setTab("pratinjau")}
                 title={tab === "pratinjau" ? "Cetak (Ctrl+P)" : "Buka pratinjau dokumen"}
               >
                 {tab === "pratinjau" ? "Cetak / Simpan PDF" : "Pratinjau & Cetak"}
-              </button>
+              </button></span>
             </div>
           </div>
         </header>
@@ -558,13 +547,17 @@ export default function EditorShell({ id }: { id: string }) {
           </div>
         )}
 
+        {mobileReadOnly && !isReadOnly({ account, doc: docRecord, sop, mobile: false }) && (
+          <p className="no-print bg-decision-soft px-4 py-2 text-sm text-ink">Penyuntingan hanya tersedia di layar lebih lebar. Di HP Anda bisa membaca SOP.{isDecider ? " Keputusan persetujuan tetap bisa diberikan dari HP." : ""}</p>
+        )}
+
         {sop.status !== "draft" && (
           <div className="no-print mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-decision-soft px-4 py-2 text-sm text-ink sm:px-6">
             <p>
               {sop.status === "published"
-                ? "SOP ini sudah terbit dan tidak bisa disunting. Untuk mengubahnya, buat versi baru dari tab Pengesahan dan revisi."
+                ? "SOP ini sudah berlaku dan tidak bisa disunting. Untuk mengubahnya, pemilik memakai tombol + Mulai revisi di tab Pengesahan dan revisi."
                 : sop.status === "obsolete"
-                  ? "SOP ini tidak berlaku lagi dan tidak bisa disunting."
+                  ? "SOP ini sudah dicabut dan tidak bisa disunting."
                   : `SOP sedang dalam proses persetujuan, jadi isinya terkunci.${pending ? ` Menunggu ${pending.accountId === account?.id ? "Anda" : pending.name}.` : ""}`}
             </p>
             {(sop.status === "review" || sop.status === "approved") && account?.id === ownerAccountId && (
@@ -625,7 +618,6 @@ export default function EditorShell({ id }: { id: string }) {
                 sop={sop}
                 account={account}
                 readOnly={readOnly}
-                actionsDisabled={mobileReadOnly}
                 canSubmit={canSubmitApproval}
                 onSubmit={handlers.submit}
                 onDecision={handlers.decide}

@@ -10,6 +10,7 @@ import { initialsOf, type DocRecord, type UiPrefs } from "@/store/workspace";
 import { BrandMark } from "../home/SiteHeader";
 import {
   IconCheck,
+  IconBook,
   IconClock,
   IconCollapseLeft,
   IconComment,
@@ -41,7 +42,7 @@ interface StructItem {
 
 export const WORKSPACE_TABS: { id: WorkspaceTab; label: string; Icon: () => React.JSX.Element }[] = [
   { id: "identitas", label: "Identitas", Icon: IconInfo },
-  { id: "dasar", label: "Dasar SOP", Icon: IconDoc },
+  { id: "dasar", label: "Dasar SOP", Icon: IconBook },
   { id: "prosedur", label: "Prosedur", Icon: IconSteps },
   { id: "pengesahan", label: "Pengesahan dan revisi", Icon: IconClock },
   { id: "pratinjau", label: "Pratinjau dan cetak", Icon: IconDoc },

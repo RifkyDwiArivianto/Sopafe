@@ -8,10 +8,10 @@ export type DocStatus = (typeof DOC_STATUSES)[number];
 
 export const DOC_STATUS_LABEL: Record<DocStatus, string> = {
   draft: "Draf",
-  review: "Ditinjau",
-  approved: "Disetujui",
-  published: "Terbit",
-  obsolete: "Tidak berlaku",
+  review: "Menunggu pemeriksaan",
+  approved: "Menunggu pengesahan",
+  published: "Berlaku",
+  obsolete: "Dicabut",
 };
 
 export const STEP_TYPES = ["start", "process", "decision", "document", "end"] as const;

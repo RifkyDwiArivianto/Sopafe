@@ -167,7 +167,9 @@ function StepRow({ sop, step: s, index, selected, onSelect, onInsert, onDuplicat
   const targets = sop.steps.map((t, i) => ({ id: t.id, label: `${i + 1}. ${truncate(t.text || STEP_TYPE_LABEL[t.type], 36)}` })).filter((t) => t.id !== s.id);
   const patch = (p: Parameters<typeof ops.updateStep>[2]) => apply((cur) => ops.updateStep(cur, s.id, p));
   const needsDuration = s.type === "process" || s.type === "decision";
-  const durationMissing = needsDuration && (s.duration ?? "").trim() === "";
+  const [durationTouched, setDurationTouched] = useState(false);
+  /* Merah baru muncul setelah kolom ditinggalkan, bukan sejak SOP dibuat. */
+  const durationMissing = durationTouched && needsDuration && (s.duration ?? "").trim() === "";
   const filledMutu = MUTU.filter(([k]) => (s[k] ?? "").trim() !== "").length;
   const [mutuOpen, setMutuOpen] = useState(filledMutu > 0);
   const numberOf = (id: string) => sop.steps.findIndex((t) => t.id === id) + 1;
@@ -212,7 +214,7 @@ function StepRow({ sop, step: s, index, selected, onSelect, onInsert, onDuplicat
         {needsDuration && (
           <div className="w-[6.5rem] shrink-0">
             <label className="sr-only" htmlFor={`duration-${s.id}`}>{`Waktu langkah ${n} (wajib)`}</label>
-            <input id={`duration-${s.id}`} className="field" value={s.duration ?? ""} placeholder="Waktu" title="Waktu (wajib), mis. 5 menit" readOnly={readOnly} required aria-invalid={durationMissing || undefined}
+            <input id={`duration-${s.id}`} className="field" value={s.duration ?? ""} placeholder="Waktu" title="Waktu (wajib), mis. 5 menit" readOnly={readOnly} required aria-invalid={durationMissing || undefined} onBlur={() => setDurationTouched(true)}
               style={durationMissing ? { borderColor: "var(--color-danger)" } : undefined} onChange={(e) => patch({ duration: e.target.value })} />
           </div>
         )}

@@ -117,9 +117,9 @@ export interface WorkspaceState {
 
 export const APPROVAL_STAGES: [string, string][] = [
   ["Draf", "Penyusun"],
-  ["Ditinjau", "Pemeriksa · Manager"],
-  ["Disetujui", "Pengesah · Direktur"],
-  ["Terbit", "Dipublikasikan ke divisi"],
+  ["Menunggu pemeriksaan", "Pemeriksa · Manager"],
+  ["Menunggu pengesahan", "Pengesah · Direktur"],
+  ["Berlaku", "Dipublikasikan ke divisi"],
 ];
 
 const STATUS_STAGE: Record<DocStatus, number> = { draft: 0, review: 1, approved: 2, published: 3, obsolete: 3 };

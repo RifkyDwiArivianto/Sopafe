@@ -122,7 +122,7 @@ export default function BasisForm({ sop, readOnly = false }: { sop: Sop; readOnl
           <button type="button" className="btn" disabled={readOnly} onClick={() => apply((cur) => ({ ...cur, definitions: [...cur.definitions, { term: "", meaning: "" }] }))}>Tambah istilah</button>
         </div>
         {sop.definitions.map((definition, index) => (
-          <div key={`${index}-${definition.term}`} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 @min-[560px]:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
+          <div key={index} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 @min-[560px]:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
             <input className="field" aria-label={`Istilah ${index + 1}`} placeholder="Istilah" value={definition.term} readOnly={readOnly} onChange={(e) => apply((cur) => ({ ...cur, definitions: cur.definitions.map((d, i) => i === index ? { ...d, term: e.target.value } : d) }))} />
             <input className="field col-span-2 @min-[560px]:col-span-1" aria-label={`Arti istilah ${index + 1}`} placeholder="Arti / definisi" value={definition.meaning} readOnly={readOnly} onChange={(e) => apply((cur) => ({ ...cur, definitions: cur.definitions.map((d, i) => i === index ? { ...d, meaning: e.target.value } : d) }))} />
             <button type="button" className="btn btn-danger @max-[560px]:order-2 @max-[560px]:row-start-1 @max-[560px]:col-start-2" disabled={readOnly} aria-label={`Hapus istilah ${index + 1}`} onClick={() => apply((cur) => ({ ...cur, definitions: cur.definitions.filter((_, i) => i !== index) }))}>Hapus</button>

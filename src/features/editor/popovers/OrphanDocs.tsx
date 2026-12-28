@@ -1,10 +1,11 @@
 "use client";
 
+import { DOC_STATUS_LABEL } from "@/domain/sop";
 import { useCallback, useEffect, useState } from "react";
 import { accountUnitName, allAccounts, canCreateSop } from "@/domain/accounts";
 import type { OrphanGroup } from "@/server/transfer";
 
-const STATUS: Record<string, string> = { draft: "Draf", review: "Ditinjau", approved: "Disetujui", published: "Terbit", obsolete: "Tidak berlaku" };
+const STATUS: Record<string, string> = DOC_STATUS_LABEL;
 
 async function errorOf(response: Response, fallback: string): Promise<string> {
   const body: unknown = await response.json().catch(() => null);

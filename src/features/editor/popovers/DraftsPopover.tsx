@@ -47,7 +47,9 @@ export default function DraftsPopover({
       aria-label="Kelola draf dan versi"
       className="pop-card"
       style={{
-        left: anchor ? Math.max(12, Math.min(anchor.left, window.innerWidth - 306 - 12)) : 12,
+        left: anchor
+          ? Math.max(12, Math.min(anchor.left + 306 > window.innerWidth - 12 ? anchor.right - 306 : anchor.left, window.innerWidth - 306 - 12))
+          : 12,
         top: anchor ? anchor.bottom + 6 : 96,
         width: 306,
         padding: 8,
@@ -98,8 +100,8 @@ export default function DraftsPopover({
                       disabled={readOnly || isCur}
                       onClick={() => onSelectDraft(d.id)}
                     >
-                      <b>{d.name}</b>
-                      <span>{isCur ? "sedang disunting" : formatRelativeDate(d.updatedAt)}</span>
+                      <b>{d.sop.status === "published" ? `Versi ${d.sop.meta.version || "1.0"} (berlaku)` : d.name}</b>
+                      <span>{isCur ? (readOnly ? "sedang dibuka" : "sedang disunting") : formatRelativeDate(d.updatedAt)}</span>
                     </button>
                     <button
                       type="button"

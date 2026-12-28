@@ -8,6 +8,7 @@ import type { PopoversProps } from "./types";
 /* ---------- 4. Bagikan Dialog ---------- */
 export default function ShareDialog({ currentSopTitle, accountName, accountId, doc, onClose, onAddShare, onChangeShareRole, onRemoveShare }: PopoversProps) {
   const [query, setQuery] = useState("");
+  const [confirmId, setConfirmId] = useState<string | null>(null);
   const [role, setRole] = useState<Exclude<ShareRole, "Pemilik">>("Dapat melihat");
   const [copyState, setCopyState] = useState<"idle" | "copied" | "error">("idle");
   const ownerName = doc?.ownerName || accountName || "Pemilik";
@@ -132,13 +133,20 @@ export default function ShareDialog({ currentSopTitle, accountName, accountId, d
                   </select>
                 );
               })()}
+              {confirmId === s.id && (
+                <button type="button" className="btn text-xs" onClick={() => setConfirmId(null)}>Batal</button>
+              )}
               <button
                 type="button"
                 className="btn btn-remove"
-                aria-label={`Hapus akses ${s.name}`}
-                onClick={() => onRemoveShare(s.id)}
+                aria-label={confirmId === s.id ? `Ya, hapus akses ${s.name}` : `Hapus akses ${s.name}`}
+                onClick={() => {
+                  if (confirmId !== s.id) return setConfirmId(s.id);
+                  setConfirmId(null);
+                  onRemoveShare(s.id);
+                }}
               >
-                Hapus
+                {confirmId === s.id ? "Ya, hapus" : "Hapus"}
               </button>
             </div>
           </div>

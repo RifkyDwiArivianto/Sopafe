@@ -1,5 +1,6 @@
 "use client";
 
+import { DOC_STATUS_LABEL } from "@/domain/sop";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { accountById, approverCandidates, needsReviewer, reviewerCandidates, type Account, isInactiveAccount } from "@/domain/accounts";
 import type { AuditEntry, AuditKind } from "@/domain/audit";
@@ -17,7 +18,6 @@ export default function ApprovalForm({
   sop,
   account,
   readOnly = false,
-  actionsDisabled = false,
   canSubmit,
   onSubmit,
   onDecision,
@@ -31,7 +31,6 @@ export default function ApprovalForm({
   sop: Sop;
   account: Account | null;
   readOnly?: boolean;
-  actionsDisabled?: boolean;
   canSubmit: boolean;
   onSubmit: () => void;
   onDecision: (decision: Decision, reason: string) => void;
@@ -44,6 +43,7 @@ export default function ApprovalForm({
   onOpenSettings?: () => void;
   /** log audit dokumen ini; dipakai untuk riwayat keputusan per orang */
   audit?: AuditEntry[];
+  /** daftar akun dari tombol Bagikan; ikut tampil otomatis sebagai penerima elektronik */
 }) {
   const apply = useSopStore((s) => s.apply);
   const [reason, setReason] = useState("");
@@ -52,6 +52,7 @@ export default function ApprovalForm({
   const [revisionDescription, setRevisionDescription] = useState("");
   const [revisionSections, setRevisionSections] = useState("");
   const [versionKind, setVersionKind] = useState<"minor" | "major">("minor");
+  const [showRevisionModal, setShowRevisionModal] = useState(false);
 
   const reviewer = sop.approval.reviewer;
   const approver = sop.approval.approver;
@@ -119,10 +120,11 @@ export default function ApprovalForm({
     onCreateVersion(version, description, revisionSections.trim());
     setRevisionDescription("");
     setRevisionSections("");
+    setShowRevisionModal(false);
   };
   const missing = partitionIssues(issues).publishErrors;
   const stage = sop.status === "draft" ? 0 : sop.status === "review" ? 1 : sop.status === "approved" ? 2 : 3;
-  const statusLabel = sop.status === "draft" ? "Draf" : sop.status === "review" ? "Ditinjau" : sop.status === "approved" ? "Disetujui" : sop.status === "published" ? "Terbit" : "Tidak berlaku";
+  const statusLabel = DOC_STATUS_LABEL[sop.status];
 
   return (
     <div className="mx-auto grid max-w-[760px] grid-cols-1 content-start gap-8 @min-[900px]:max-w-[1180px] @min-[900px]:grid-cols-2 @min-[900px]:gap-x-10">
@@ -144,8 +146,8 @@ export default function ApprovalForm({
 
       <ol className="flex items-start @min-[900px]:col-span-2" aria-label="Tahap persetujuan (hanya informasi)">
         {APPROVAL_STAGES.map(([name, who], i) => ({ name, who, i })).filter((s) => reviewed || s.i !== 1).map(({ name, who, i }, n, all) => {
-          const done = i < stage;
-          const current = i === stage;
+          const done = i < stage || (i === stage && i === APPROVAL_STAGES.length - 1);
+          const current = i === stage && !done;
           const last = n === all.length - 1;
           return (
             <li key={name} aria-current={current ? "step" : undefined} className={`min-w-0 ${last ? "shrink-0" : "flex-1"}`}>
@@ -235,20 +237,20 @@ export default function ApprovalForm({
               </p>
             )}
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="btn btn-primary" disabled={actionsDisabled || !account?.hasSignature} onClick={() => { onDecision("approve", reason.trim()); setReason(""); }}>{canReview ? "Setuju dan teruskan" : "Setuju dan terbitkan"}</button>
-              <button type="button" className="btn btn-danger" disabled={actionsDisabled || !reason.trim()} onClick={() => { onDecision("reject", reason.trim()); setReason(""); }}>Tolak dan kembalikan ke Draf</button>
+              <button type="button" className="btn btn-primary" disabled={!account?.hasSignature} onClick={() => { onDecision("approve", reason.trim()); setReason(""); }}>{canReview ? "Setuju dan teruskan" : "Setuju dan terbitkan"}</button>
+              <button type="button" className="btn btn-danger" disabled={!reason.trim()} onClick={() => { onDecision("reject", reason.trim()); setReason(""); }}>Tolak dan kembalikan ke Draf</button>
               {!reason.trim() && <p className="basis-full text-xs text-muted">Tulis catatan di atas agar bisa menolak.</p>}
             </div>
           </div>
         )}
         {owns && (sop.status === "review" || sop.status === "approved") && (
           <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface p-3">
-            <button type="button" className="btn" disabled={actionsDisabled} onClick={onWithdraw}>Tarik kembali pengajuan</button>
+            <button type="button" className="btn" onClick={onWithdraw}>Tarik kembali pengajuan</button>
             <p className="text-sm text-muted">Mengembalikan SOP ke Draf agar bisa disunting lagi. Cap tinjauan yang sudah ada dihapus dan pengajuan harus diulang.</p>
           </div>
         )}
         {sop.status !== "draft" && !canReview && !canApprove && (
-          <p className="text-sm text-muted">Isi dokumen terkunci selama proses persetujuan.{waiting
+          <p className="text-sm text-muted">{sop.status === "published" ? "SOP ini sudah berlaku. Perubahan dilakukan lewat revisi." : sop.status === "obsolete" ? "SOP ini sudah dicabut." : "Isi dokumen terkunci selama proses persetujuan."}{waiting
             ? waiting.accountId && isInactiveAccount(waiting.accountId)
               ? ` Akun ${waiting.name} sudah nonaktif. SOP menunggu ${sop.status === "review" ? "Manager departemen yang sama" : "Direktur"} pengganti; setelah admin membuat akunnya, tahap ini diteruskan otomatis.`
               : ` Menunggu keputusan ${waiting.name} (${sop.status === "review" ? "pemeriksa" : "pengesah"}).`
@@ -257,7 +259,17 @@ export default function ApprovalForm({
       </section>
 
       <section className="grid min-w-0 grid-cols-1 content-start gap-3 border-t border-ink pt-3 @min-[900px]:col-span-2 @min-[900px]:row-start-4">
-        <h3 className="text-xl font-semibold">Riwayat revisi</h3>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-xl font-semibold">Riwayat revisi</h3>
+            <p className="text-sm text-muted">Tercetak di PDF · terisi otomatis saat versi terbit.</p>
+          </div>
+          {sop.status === "published" && (
+            <button type="button" className="btn min-h-9 text-sm" onClick={() => setShowRevisionModal(true)}>
+              + Mulai revisi
+            </button>
+          )}
+        </div>
         {sop.revisions.length === 0 ? (
           <p className="rounded-lg border border-dashed border-line-strong p-4 text-sm text-muted">Belum ada versi terbit. Riwayat perubahan muncul di sini setelah SOP ini terbit.</p>
         ) : (
@@ -271,20 +283,53 @@ export default function ApprovalForm({
           </table>
         </div>
         )}
-        {sop.status === "published" && (
-          <div className="grid gap-2 rounded-lg bg-surface p-3 @min-[640px]:grid-cols-[minmax(0,1fr)_auto_auto]">
-            <input className="field" aria-label="Uraian perubahan versi baru" placeholder="Uraian perubahan wajib" value={revisionDescription} onChange={(e) => setRevisionDescription(e.target.value)} />
-            <select className="field" aria-label="Jenis kenaikan versi" value={versionKind} onChange={(e) => setVersionKind(e.target.value as "minor" | "major")}><option value="minor">Versi minor</option><option value="major">Versi mayor</option></select>
-            <button type="button" className="btn btn-primary" disabled={!revisionDescription.trim()} onClick={createVersion}>Buat versi baru</button>
-            <input className="field @min-[640px]:col-span-3" aria-label="Bagian yang diubah (opsional)" placeholder="Bagian yang diubah, opsional. Contoh: Bagian 6.1 dan 7" value={revisionSections} onChange={(e) => setRevisionSections(e.target.value)} />
-          </div>
-        )}
       </section>
 
+      {showRevisionModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="revision-modal-title"
+          className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
+          onClick={(e) => { if (e.target === e.currentTarget) setShowRevisionModal(false); }}
+        >
+          <div className="grid w-full max-w-md gap-4 rounded-xl border border-line bg-surface p-5 shadow-lg">
+            <div>
+              <h3 id="revision-modal-title" className="text-lg font-semibold">Mulai Revisi SOP</h3>
+              <p className="mt-1 text-sm text-muted">
+                Membuat draf revisi baru tanpa mengubah dokumen v{sop.meta.version || "1.0"} yang sedang berlaku. Perubahan tercatat otomatis di Riwayat Revisi setelah terbit.
+              </p>
+            </div>
+            <div className="grid gap-1.5">
+              <label className="label" htmlFor="rev-kind">Jenis revisi</label>
+              <select id="rev-kind" className="field" value={versionKind} onChange={(e) => setVersionKind(e.target.value as "minor" | "major")}>
+                <option value="minor">Revisi Minor (v{sop.meta.version || "1.0"} → v{bumpVersion(sop.meta.version || "1.0", "minor")})</option>
+                <option value="major">Revisi Major (v{sop.meta.version || "1.0"} → v{bumpVersion(sop.meta.version || "1.0", "major")})</option>
+              </select>
+            </div>
+            <div className="grid gap-1.5">
+              <label className="label" htmlFor="rev-desc">Uraian perubahan (wajib)</label>
+              <textarea id="rev-desc" className="field" rows={2} placeholder="Ringkasan perubahan yang akan dilakukan" value={revisionDescription} onChange={(e) => setRevisionDescription(e.target.value)} />
+            </div>
+            <div className="grid gap-1.5">
+              <label className="label" htmlFor="rev-sections">Bagian yang diubah (opsional)</label>
+              <input id="rev-sections" className="field" placeholder="Contoh: Bagian 6.1 dan 7" value={revisionSections} onChange={(e) => setRevisionSections(e.target.value)} />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" className="btn" onClick={() => setShowRevisionModal(false)}>Batal</button>
+              <button type="button" className="btn btn-primary" disabled={!revisionDescription.trim()} onClick={createVersion}>Buat draf revisi</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <section className="grid min-w-0 grid-cols-1 content-start gap-3 border-t border-ink pt-3 @min-[900px]:col-start-2 @min-[900px]:row-start-3">
-        <div><h3 className="text-xl font-semibold">Daftar distribusi</h3><p className="text-sm text-muted">Unit atau jabatan penerima salinan.</p></div>
+        <div>
+          <h3 className="text-xl font-semibold">Daftar distribusi</h3>
+          <p className="text-sm text-muted">Hanya daftar ini yang tercetak di PDF. Akses baca lewat menu Bagikan tidak otomatis masuk ke daftar.</p>
+        </div>
         <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-2">
-          <input className="field" aria-label="Unit atau jabatan penerima" placeholder="Unit / jabatan" value={distributionUnit} disabled={readOnly} onChange={(e) => setDistributionUnit(e.target.value)} />
+          <input className="field" aria-label="Unit atau jabatan penerima" placeholder="Unit / jabatan (mis. arsip fisik)" value={distributionUnit} disabled={readOnly} onChange={(e) => setDistributionUnit(e.target.value)} />
           <select className="field" aria-label="Bentuk distribusi" value={distributionForm} disabled={readOnly} onChange={(e) => setDistributionForm(e.target.value as "cetak" | "elektronik")}><option value="elektronik">Elektronik</option><option value="cetak">Cetak</option></select>
           <button type="button" className="btn" disabled={readOnly || !distributionUnit.trim()} onClick={addDistribution}>Tambah</button>
         </div>
@@ -346,7 +391,7 @@ function PersonRow({ label, labelFor, auto, name, title, control, entries }: {
         <td className="w-px whitespace-nowrap p-3 text-right">
           {entries.length > 0 && (
             <button type="button" className="btn btn-quiet min-h-8 text-xs" aria-expanded={open} aria-controls={listId} onClick={() => setOpen((v) => !v)}>
-              {`Riwayat (${entries.length})`}
+              {`Aktivitas (${entries.length})`}
             </button>
           )}
         </td>

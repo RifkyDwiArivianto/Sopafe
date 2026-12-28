@@ -701,7 +701,7 @@ async function main() {
     // 5. Rekrutmen dan Orientasi Pegawai Baru (Review - menunggu peninjauan Manager SDM)
     const sopRekrutmen = buildRekrutmenSop(nadia, ahmad, primaryAdmin);
 
-    // 6. Penanganan Ketidaksesuaian Produk dan CAPA (Draft milik admin agar bisa langsung disunting)
+    // 6. Penanganan Ketidaksesuaian Produk dan CAPA (Draft milik SPV Kesekretariatan; Direktur hanya mengesahkan)
     const tplCapa = loadTemplate("penanganan-ketidaksesuaian-capa.json");
     const sopCapa = {
       ...tplCapa,
@@ -710,12 +710,16 @@ async function main() {
         ...tplCapa.meta,
         number: "SOP/SEK/002/2026",
         createdAt: "2026-12-12",
-        preparedByTitle: primaryAdmin.title,
-        preparedByName: primaryAdmin.name,
+        preparedByTitle: rina.title,
+        preparedByName: rina.name,
+        approvedByTitle: primaryAdmin.title,
+        approvedByName: primaryAdmin.name,
       },
       status: "draft",
       approval: {
-        owner: person(primaryAdmin),
+        owner: person(rina),
+        reviewer: person(hendra),
+        approver: person(primaryAdmin),
       },
     };
 
@@ -992,8 +996,8 @@ async function main() {
         drafts: [{ id: "dr_capa", name: "Draf 1.0", updatedAt: "2026-12-13T11:30:00.000Z", sop: sopCapa }],
         versions: [],
         history: [
-          { id: "hx_cp_1", date: "12 Des", initials: initialsOf(primaryAdmin.name), text: `${primaryAdmin.name} membuat draf awal dari template ISO 9001`, time: "14.15" },
-          { id: "hx_cp_2", date: "13 Des", initials: initialsOf(primaryAdmin.name), text: `${primaryAdmin.name} membagikan draf ke Bagus Prakoso`, time: "11.30" },
+          { id: "hx_cp_1", date: "12 Des", initials: initialsOf(rina.name), text: `${rina.name} membuat draf awal dari template ISO 9001`, time: "14.15" },
+          { id: "hx_cp_2", date: "13 Des", initials: initialsOf(rina.name), text: `${rina.name} membagikan draf ke Bagus Prakoso`, time: "11.30" },
         ],
         comments: [
           {
@@ -1008,13 +1012,13 @@ async function main() {
           },
         ],
         shares: [
-          { id: "sh_cp_1", initials: initialsOf(primaryAdmin.name), name: primaryAdmin.name, role: "Pemilik", accountId: primaryAdmin.id },
+          { id: "sh_cp_1", initials: initialsOf(rina.name), name: rina.name, role: "Pemilik", accountId: rina.id },
           { id: "sh_cp_2", initials: initialsOf(hendra.name), name: hendra.name, role: "Dapat menyunting", accountId: hendra.id },
-          { id: "sh_cp_3", initials: initialsOf(rina.name), name: rina.name, role: "Dapat melihat", accountId: rina.id },
+          { id: "sh_cp_3", initials: initialsOf(primaryAdmin.name), name: primaryAdmin.name, role: "Dapat melihat", accountId: primaryAdmin.id },
         ],
-        ownerId: primaryAdmin.id,
-        ownerName: primaryAdmin.name,
-        ownerDepartmentId: primaryAdmin.departmentId,
+        ownerId: rina.id,
+        ownerName: rina.name,
+        ownerDepartmentId: "sek",
       },
 
       [sopLab.id]: {
@@ -1094,7 +1098,7 @@ async function main() {
       { id: "au_demo_7", at: "2026-12-12T09:00:00.000Z", actorId: nadia.id, actor: nadia.name, kind: "submitted", docId: sopRekrutmen.id, number: sopRekrutmen.meta.number, detail: "SOP diajukan untuk ditinjau" },
       { id: "au_demo_8", at: "2026-12-13T15:10:00.000Z", actorId: primaryAdmin.id, actor: primaryAdmin.name, kind: "published", docId: sopSuratMasuk.id, number: sopSuratMasuk.meta.number, detail: "SOP v1.0 diterbitkan" },
       { id: "au_demo_9", at: "2026-12-13T16:00:00.000Z", actorId: hendra.id, actor: hendra.name, kind: "obsolete", docId: sopArsip2025.id, number: sopArsip2025.meta.number, detail: "Ditandai tidak berlaku" },
-      { id: "au_demo_10", at: "2026-12-13T11:30:00.000Z", actorId: primaryAdmin.id, actor: primaryAdmin.name, kind: "created", docId: sopCapa.id, number: sopCapa.meta.number, detail: `SOP dibuat dengan nomor ${sopCapa.meta.number}` },
+      { id: "au_demo_10", at: "2026-12-13T11:30:00.000Z", actorId: rina.id, actor: rina.name, kind: "created", docId: sopCapa.id, number: sopCapa.meta.number, detail: `SOP dibuat dengan nomor ${sopCapa.meta.number}` },
       { id: "au_demo_11", at: "2026-12-13T09:15:00.000Z", actorId: rina.id, actor: rina.name, kind: "created", docId: sopLab.id, number: sopLab.meta.number, detail: `SOP dibuat dengan nomor ${sopLab.meta.number}` },
       { id: "au_demo_14", at: "2026-10-12T14:00:00.000Z", actorId: primaryAdmin.id, actor: primaryAdmin.name, kind: "published", docId: sopCuti.id, number: sopCuti.meta.number, detail: "SOP v1.0 diterbitkan" },
       overlapAudit(sopSuratLayanan, siti, sopSuratLayanan.approval.submittedAt, "au_demo_12"),

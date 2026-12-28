@@ -168,7 +168,8 @@ export default function DocumentPreview({ sop, onFix, ownerName = "", printedBy 
     if (!el) return;
     const ro = new ResizeObserver(() => {
       const raw = Math.min(1, (el.clientWidth - 2) / widest);
-      setFit(Math.max(MIN_SCALE, raw));
+      /* Di desktop panel samping sempit: boleh mengecil lebih jauh agar kertas tidak terpotong. */
+      setFit(Math.max(window.innerWidth >= 1024 ? 0.35 : MIN_SCALE, raw));
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -256,7 +257,7 @@ export default function DocumentPreview({ sop, onFix, ownerName = "", printedBy 
         ))}
       </div>
 
-      {sideScroll && <p className="no-print mb-2 text-right text-xs text-muted">Kertas lebih lebar dari panel. Geser ke samping (Shift + roda mouse) untuk sisi kanan.</p>}
+      {sideScroll && <p className="no-print mb-2 text-right text-xs text-muted">Kertas lebih lebar dari panel. Geser ke samping<span className="[@media(pointer:coarse)]:hidden"> (Shift + roda mouse)</span> untuk sisi kanan.</p>}
 
       <div ref={wrapRef} className="sop-wrap" style={{ overflowX: "auto", overflowY: "hidden" }}>
         <div ref={docRef} className="sop-doc" data-wide={wide || undefined} style={{ zoom: scale }}>

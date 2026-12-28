@@ -197,7 +197,7 @@ export default function SettingsDialog({
     >
       <div className="flex shrink-0 flex-col gap-1 bg-[#f1f4f9] p-3 sm:w-44 sm:gap-0.5 sm:px-2 sm:py-3">
         <b className="px-2 pb-1 text-base sm:px-3 sm:pb-2.5 sm:pt-1">Pengaturan</b>
-        <div role="tablist" aria-label="Bagian pengaturan" className="flex gap-1 overflow-x-auto sm:flex-col">
+        <div role="tablist" aria-label="Bagian pengaturan" className="flex flex-wrap gap-1 sm:flex-col sm:flex-nowrap">
           {tabs.map((item) => (
             <button
               key={item.id}
@@ -207,7 +207,7 @@ export default function SettingsDialog({
               aria-selected={tab === item.id}
               aria-controls="settings-panel"
               tabIndex={tab === item.id ? 0 : -1}
-              className={cx("pop-row min-h-9 w-auto whitespace-nowrap sm:min-h-10 sm:w-full sm:whitespace-normal", tab === item.id && "on")}
+              className={cx("pop-row settings-nav min-h-9 whitespace-nowrap sm:min-h-10 sm:whitespace-normal", tab === item.id && "on")}
               onClick={() => setTab(item.id)}
               onKeyDown={onTabKeyDown}
             >
@@ -216,7 +216,7 @@ export default function SettingsDialog({
           ))}
         </div>
         {!accountOnly && (
-          <button type="button" className="pop-row min-h-9 w-auto self-start whitespace-nowrap sm:min-h-10 sm:w-full" onClick={onOpenGuide}>
+          <button type="button" className="pop-row settings-nav min-h-9 self-start whitespace-nowrap sm:min-h-10" onClick={onOpenGuide}>
             Panduan
           </button>
         )}
