@@ -24,18 +24,28 @@ export type AccessLevel = "explicit" | "supervisor" | "published";
 
 export function accessOf(doc: DocRecord, viewer: Viewer): { role: ShareRole; level: AccessLevel } | null {
   const explicit = myRoleOf(doc, viewer.id);
+  /* Selama revisi disusun, selain pemilik, penyunting, dan admin hanya melihat versi Berlaku. */
+  const active = doc.drafts.find((d) => d.id === doc.activeDraftId)?.sop;
+  const effective = doc.versions.some((v) => v.sop.status === "published");
+  const revising = effective && active?.status === "draft";
+  /* revisi belum sampai ke Direktur selama masih diperiksa, walau ia punya izin lihat dari siklus sebelumnya */
+  const unreviewed = effective && active?.status === "review" && viewer.role === "kepala-divisi" && active.approval.reviewer?.accountId !== viewer.id;
+  if ((revising || unreviewed) && viewer.id && !viewer.isAdmin && explicit !== "Pemilik" && explicit !== "Dapat menyunting") {
+    const reachable = !!explicit || viewer.role === "kepala-divisi" || (!!viewer.departmentId && viewer.departmentId === doc.ownerDepartmentId);
+    return reachable ? { role: "Dapat melihat", level: "published" } : null;
+  }
   if (explicit) return { role: explicit, level: "explicit" };
   if (!viewer.id) return null;
   const sameDept = !!viewer.departmentId && viewer.departmentId === doc.ownerDepartmentId;
   if (viewer.isAdmin || (viewer.role === "kepala-bagian" && sameDept)) return { role: "Dapat melihat", level: "supervisor" };
-  if (doc.versions.some((v) => v.sop.status === "published") && (sameDept || viewer.role === "kepala-divisi")) {
+  if (doc.versions.some((v) => v.sop.status === "published" || v.label === "Dicabut") && (sameDept || viewer.role === "kepala-divisi")) {
     return { role: "Dapat melihat", level: "published" };
   }
   return null;
 }
 
 /** Isi versi terbit terbaru, yang dibaca orang yang hanya punya akses "published". */
-export const publishedSopOf = (doc: DocRecord) => doc.versions.find((v) => v.sop.status === "published")?.sop;
+export const publishedSopOf = (doc: DocRecord) => (doc.versions.find((v) => v.sop.status === "published") ?? doc.versions.find((v) => v.label === "Dicabut"))?.sop;
 
 /** Dokumen yang boleh dilihat akun (termasuk akses baca departemen). */
 export function visibleDocs(ws: WorkspaceState, viewer: Viewer): DocRecord[] {

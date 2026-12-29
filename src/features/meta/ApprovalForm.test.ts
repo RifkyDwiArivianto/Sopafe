@@ -12,7 +12,7 @@ const manager = SAMPLE_ACCOUNTS.find((a) => a.role === "kepala-bagian" && a.depa
 
 function render(sop: Sop, audit = [] as ReturnType<typeof makeAudit>[]) {
   setAccountDirectory(SAMPLE_ACCOUNTS);
-  return renderToString(h(ApprovalForm, { sop, account: dewi, canSubmit: true, onSubmit: () => undefined, onDecision: () => undefined, onWithdraw: () => undefined, onCreateVersion: () => undefined, audit }));
+  return renderToString(h(ApprovalForm, { canRevise: true, sop, account: dewi, canSubmit: true, onSubmit: () => undefined, onDecision: () => undefined, onWithdraw: () => undefined, onCreateVersion: () => undefined, audit }));
 }
 
 describe("ApprovalForm: riwayat per orang", () => {

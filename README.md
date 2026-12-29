@@ -15,6 +15,9 @@ Next.js (App Router) · TypeScript · Tailwind · Zustand · Zod · Postgres (Ne
 - Persetujuan bertingkat dengan tanda tangan digambar, versi terbit, dan riwayat audit.
 - Berbagi akses (lihat/sunting), pemeriksa kelengkapan, penomoran SOP otomatis, dan template sektor.
 - Hak akses diperiksa di server (`src/server/workspaceAccess.ts`, `lifecycle.ts`, `approval.ts`), bukan di browser.
+- Komentar per dokumen atau per langkah, bisa dibalas.
+- Flowchart bisa diunduh sebagai PNG berwarna.
+- Di layar di bawah 1024px (HP dan tablet potret): mode baca dengan daftar SOP, komentar, dan setuju/tolak. Menyunting hanya di layar yang lebih lebar.
 - Kata sandi hanya diatur oleh admin (buat akun dan atur ulang). Tidak ada ganti kata sandi mandiri, sesuai keputusan proyek.
 
 ## Menjalankan secara lokal
@@ -56,6 +59,7 @@ CI GitHub (`.github/workflows/ci.yml`) menjalankan typecheck, lint, tes unit, da
 ## Dokumen proyek
 - `docs/keputusan.md` — ringkasan keputusan desain
 - `docs/uji-pengguna.md` — skrip uji dengan pengguna nyata
+- `docs/SPEC.md` — perilaku aplikasi saat ini (peran, status, batasan per perangkat)
 
 ## Batasan yang diketahui
 - Seluruh data workspace disimpan sebagai satu baris JSON dengan satu nomor revisi; belum diuji untuk banyak pengguna bersamaan.

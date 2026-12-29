@@ -23,15 +23,19 @@ import DocumentRail, { type RailTab } from "../preview/DocumentRail";
 import Panduan from "./Panduan";
 import EditorSidebar, { WORKSPACE_TABS, type SideTab, type WorkspaceTab } from "./EditorSidebar";
 import EditorPopovers, { type ActiveOverlay } from "./EditorPopovers";
-import { IconChevron, IconClose, IconFolder, IconLock, IconSliders } from "./icons";
+import { IconChevron, IconClose, IconFolder, IconLock, IconMore, IconSliders } from "./icons";
 import { useEditorDoc } from "./useEditorDoc";
 import { ToastHost } from "./toast";
 import { useDocHandlers, type Notice } from "./useDocHandlers";
+import MobileReader, { type ReaderTab } from "../mobile/MobileReader";
 import LoadingScreen from "@/features/brand/LoadingScreen";
 import ErrorScreen from "@/features/brand/ErrorScreen";
 
 const scrollBehavior = (): ScrollBehavior =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+
+/* Saat mencetak, lebar yang diukur adalah lebar kertas (A4 potret ±794px), bukan lebar layar. Tata letak tidak boleh ikut berganti. */
+const isPrinting = () => window.matchMedia("print").matches;
 
 export default function EditorShell({ id }: { id: string }) {
   const router = useRouter();
@@ -53,7 +57,11 @@ export default function EditorShell({ id }: { id: string }) {
   const [userChoseSidebar, setUserChoseSidebar] = useState(false);
   const [narrow1600, setNarrow1600] = useState(false);
   const [overlay, setOverlay] = useState<ActiveOverlay>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
+  /* versi yang sedang dilihat (hanya baca) di tab Pratinjau */
+  const [viewId, setViewId] = useState<string | null>(null);
   const [mobileReadOnly, setMobileReadOnly] = useState(false);
+  const [readerTab, setReaderTab] = useState<ReaderTab>("langkah");
   const [activeField, setActiveField] = useState<string | null>(null);
 
   const { workspace, workspaceRef, commit, replaceSop, runApproval, prefs, updatePrefs, loadError, retryable, reload, saveError } = useEditorDoc(id, account, sessionReady && !sessionError);
@@ -61,6 +69,10 @@ export default function EditorShell({ id }: { id: string }) {
   const filesBtnRef = useRef<HTMLButtonElement>(null);
 
   const docRecord: DocRecord | null = workspace.docs[id] ?? null;
+  const viewed = docRecord?.versions.find((v) => v.id === viewId);
+  const viewedSopRef = useRef(viewed?.sop);
+  viewedSopRef.current = viewed?.sop;
+  const canRevise = !mobileReadOnly && !!docRecord && docRecord.ownerId === account?.id;
   const readOnly = isReadOnly({ account, doc: docRecord, sop, mobile: mobileReadOnly });
   const readOnlyRef = useRef(readOnly);
   readOnlyRef.current = readOnly;
@@ -98,8 +110,10 @@ export default function EditorShell({ id }: { id: string }) {
   const issues = useMemo(() => (sop ? validate(sop) : []), [sop]);
 
   useEffect(() => {
-    const media = window.matchMedia("(max-width: 767px)");
-    const update = () => setMobileReadOnly(media.matches);
+    const media = window.matchMedia("(max-width: 1023.98px)");
+    const update = () => {
+      if (!isPrinting()) setMobileReadOnly(media.matches);
+    };
     update();
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
@@ -108,7 +122,9 @@ export default function EditorShell({ id }: { id: string }) {
   /* dokumen selalu tampil di samping form bila layar cukup lebar (≥1280px); di bawah itu lewat tab Pratinjau */
   useEffect(() => {
     const media = window.matchMedia("(min-width: 1280px)");
-    const update = () => setSplitView(media.matches);
+    const update = () => {
+      if (!isPrinting()) setSplitView(media.matches);
+    };
     update();
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
@@ -160,7 +176,9 @@ export default function EditorShell({ id }: { id: string }) {
   /* aturan lebar: di Prosedur, layar < 1600px memakai rail sempit (kecuali pengguna sudah memilih sendiri) */
   useEffect(() => {
     const media = window.matchMedia("(max-width: 1599px)");
-    const update = () => setNarrow1600(media.matches);
+    const update = () => {
+      if (!isPrinting()) setNarrow1600(media.matches);
+    };
     update();
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
@@ -181,7 +199,7 @@ export default function EditorShell({ id }: { id: string }) {
 
   const doPrint = useCallback(() => {
     setConfirmPrint(false);
-    handlers.logPrint();
+    handlers.logPrint(viewedSopRef.current);
     window.setTimeout(() => window.print(), 500);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [account, id]);
@@ -189,13 +207,13 @@ export default function EditorShell({ id }: { id: string }) {
   const printNow = useCallback(() => {
     setOverlay(null);
     setTab("pratinjau");
-    if (issues.length > 0) {
+    if (!viewId && issues.length > 0) {
       setRailTab("kelengkapan");
       setConfirmPrint(true);
     } else {
       doPrint();
     }
-  }, [issues.length, doPrint]);
+  }, [viewId, issues.length, doPrint]);
 
   const goToIssue = useCallback((issue: Issue) => {
     if (issue.stepId) {
@@ -365,14 +383,150 @@ export default function EditorShell({ id }: { id: string }) {
   }
 
   const activeDraftName = docRecord?.drafts.find((d) => d.id === docRecord.activeDraftId)?.name ?? `Draf ${sop.meta.version || "1.0"}`;
-  const draftChipLabel = sop.status === "draft" ? activeDraftName : `${DOC_STATUS_LABEL[sop.status]} · v${sop.meta.version || "1.0"}`;
-  /* Siapa yang sedang ditunggu keputusannya; hanya relevan saat SOP berstatus Ditinjau. */
-  const waitingFor =
-    sop.status === "review"
-      ? sop.approval.reviewedStamp
-        ? `Menunggu ${sop.approval.approver?.name ?? "pengesah"}`
-        : `Menunggu ${sop.approval.reviewer?.name ?? "pemeriksa"}`
-      : null;
+  const currentChipLabel = sop.status === "draft" ? activeDraftName : `Versi ${sop.meta.version || "1.0"}`;
+  /* saat melihat versi lama, tombol di bilah atas menyebut versi yang sedang tampil */
+  const draftChipLabel = viewed ? `Melihat · v${viewed.version}` : currentChipLabel;
+  const popovers = (
+    <EditorPopovers
+        overlay={overlay}
+        onClose={() => setOverlay(null)}
+        collapsed={sidebarCollapsed}
+        filesAnchorRef={filesBtnRef}
+        workspace={visibleWorkspace}
+        currentSopId={id}
+        currentSopTitle={sop.meta.title}
+        accountName={account?.name ?? ""}
+        accountEmail={account?.email ?? ""}
+        accountTitle={account?.title ?? ""}
+        accountId={account?.id ?? ""}
+        accountUnit={account ? accountUnitName(account) : ""}
+        isAdmin={account?.isAdmin === true}
+        canCreate={!mobileReadOnly && !!account && canCreateSop(account)}
+        canCreateFolder={!mobileReadOnly}
+        readOnly={readOnly}
+        doc={docRecord}
+        prefs={prefs}
+        onUpdatePrefs={updatePrefs}
+        onOpenSop={(targetId) => router.push(`/editor/${encodeURIComponent(targetId)}`)}
+        onCreateSop={handlers.createSop}
+        onCreateFolder={handlers.createFolder}
+        onExportJson={handlers.exportJson}
+        onImportJson={mobileReadOnly ? undefined : pickFile}
+        onOpenGuide={openGuide}
+        onLogout={signOut}
+        onAccountsChanged={async () => {
+          await refreshAccounts();
+        }}
+        onUpdateProfile={updateProfile}
+        hasSignature={!!account?.hasSignature}
+        onSignatureChanged={markSignature}
+        onSelectDraft={handlers.selectDraft}
+        onCreateDraft={handlers.createDraft}
+        onRenameDraft={handlers.renameDraft}
+        onDuplicateDraft={handlers.duplicateDraft}
+        onDeleteDraft={handlers.deleteDraft}
+        onRestoreVersion={handlers.restoreVersion}
+        canRevise={canRevise}
+        viewId={viewed?.id ?? null}
+        onBack={() => { setViewId(null); setOverlay(null); }}
+        onView={(versionId: string) => {
+          /* Tanpa draf revisi, versi Berlaku adalah dokumen itu sendiri: kembali ke dokumen, bukan salinan hanya-baca. */
+          const isCurrent = sop.status === "published" && docRecord?.versions.find((v) => v.id === versionId)?.sop.status === "published";
+          setViewId(isCurrent ? null : versionId);
+          setTab("pratinjau");
+          setOverlay(null);
+        }}
+        onCancelRevision={handlers.cancelRevision}
+        canRevoke={account?.role === "kepala-divisi" && !account.isAdmin}
+        onRevoke={handlers.revoke}
+        onOpenLockDialog={() => setOverlay("lockVersion")}
+        onLockVersion={handlers.lockVersion}
+        onAddShare={handlers.addShare}
+        onChangeShareRole={handlers.changeShareRole}
+        onRemoveShare={handlers.removeShare}
+      />
+  );
+
+  if (mobileReadOnly) {
+    const revoked = docRecord?.versions.find((v) => v.label === "Dicabut")?.note;
+    const rejection = sop.status === "draft" ? sop.approval.rejection : undefined;
+    const shown = viewed?.sop ?? sop;
+    return (
+      <div className="app-root min-h-screen">
+        <MobileReader
+          sop={shown}
+          comments={docRecord?.comments ?? []}
+          onAddComment={handlers.addComment}
+          onReplyComment={handlers.replyComment}
+          decide={!viewed && isDecider && pending ? pending.stage : null}
+          canWithdraw={!viewed && (sop.status === "review" || sop.status === "approved") && account?.id === ownerAccountId}
+          hasSignature={!!account?.hasSignature}
+          tab={readerTab}
+          onTab={setReaderTab}
+          onDecide={handlers.decide}
+          onWithdraw={handlers.withdraw}
+          onPrint={() => {
+            setReaderTab("dokumen");
+            doPrint();
+          }}
+          onOpenSettings={() => setOverlay("settings")}
+          document={<DocumentPreview sop={shown} onFix={() => undefined} ownerName={docRecord?.ownerName ?? account?.name ?? ""} printedBy={account?.name ?? ""} />}
+          info={
+            viewed ? (
+              <p className="flex flex-wrap items-center gap-2 text-sm">
+                Versi v{viewed.version} (hanya baca).
+                <button type="button" className="btn min-h-11 text-sm" onClick={() => setViewId(null)}>Kembali ke dokumen</button>
+              </p>
+            ) : (
+              <>
+                {pending && !isDecider && <p className="text-sm">Menunggu {pending.name}.</p>}
+                {isDecider && <p className="text-sm">Diajukan oleh {sop.approval.owner?.name}.</p>}
+                {sop.status === "obsolete" && revoked && <p className="text-sm">Alasan pencabutan: {revoked}</p>}
+                {rejection && <p className="text-sm text-danger">Ditolak {rejection.name}: {rejection.reason}</p>}
+                {sop.status === "draft" && <p className="text-sm text-muted">Penyuntingan tersedia di komputer atau layar lebih lebar.</p>}
+              </>
+            )
+          }
+          messages={
+            notice && (
+              <div role={notice.kind === "error" ? "alert" : "status"} className={cx("flex items-start justify-between gap-3 px-4 py-2 text-sm", notice.kind === "error" ? "bg-danger-soft text-danger" : "bg-action-soft")}>
+                <p>{notice.text}</p>
+                <button type="button" className="btn btn-icon shrink-0" aria-label="Tutup pesan" onClick={() => setNotice(null)}>
+                  <IconClose />
+                </button>
+              </div>
+            )
+          }
+          toolbar={
+            <>
+              <button ref={filesBtnRef} type="button" className="btn min-h-11 text-sm" aria-expanded={overlay === "files"} onClick={() => setOverlay((o) => (o === "files" ? null : "files"))}>
+                <IconFolder /> Daftar SOP{waitingForMe.length > 0 && ` (${waitingForMe.length})`}
+              </button>
+              <div className="relative" onKeyDown={(e) => e.key === "Escape" && setMoreOpen(false)}>
+                <button type="button" data-drafts-trigger className="btn btn-icon min-h-11 w-11" aria-label="Menu lainnya" aria-expanded={moreOpen} onClick={() => { setOverlay(null); setMoreOpen((o) => !o); }}>
+                  <IconMore />
+                </button>
+                {moreOpen && (
+                  <>
+                    <button type="button" aria-label="Tutup menu" tabIndex={-1} className="fixed inset-0 z-30 cursor-default" onClick={() => setMoreOpen(false)} />
+                    <div className="absolute right-0 top-full z-40 mt-1.5 w-60 rounded-xl border border-line bg-surface p-2 shadow-lg">
+                      <button type="button" className="pop-row min-h-11 text-sm" onClick={() => { setMoreOpen(false); setOverlay("drafts"); }}>Versi: {draftChipLabel}</button>
+                      {canShare(docRecord, account) && (
+                        <button type="button" className="pop-row min-h-11 text-sm" onClick={() => { setMoreOpen(false); setOverlay("share"); }}>Bagikan</button>
+                      )}
+                      <button type="button" className="pop-row min-h-11 text-sm" onClick={() => { setMoreOpen(false); setOverlay("settings"); }}>Pengaturan</button>
+                    </div>
+                  </>
+                )}
+              </div>
+            </>
+          }
+        />
+        <ToastHost />
+        {popovers}
+      </div>
+    );
+  }
 
   return (
     <div className="app-root min-h-screen lg:flex" data-sidebar-theme={prefs.theme}>
@@ -411,7 +565,7 @@ export default function EditorShell({ id }: { id: string }) {
 
       <div className="min-w-0 flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] lg:pb-0 print:pb-0">
         <header className="top-bar no-print sm:sticky sm:top-0 sm:z-30">
-          <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-2.5 gap-y-2 sm:flex-nowrap px-4 py-2 sm:px-6">
+          <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-2.5 gap-y-2 sm:flex-nowrap px-4 py-2 max-sm:flex-nowrap sm:px-6">
             <Link href="/" className="hidden font-sans text-lg font-semibold text-ink sm:inline lg:hidden">
               Sopafe
             </Link>
@@ -419,12 +573,12 @@ export default function EditorShell({ id }: { id: string }) {
             <button
               ref={filesBtnRef}
               type="button"
-              className="btn relative min-h-9 border-0 bg-action-soft px-2.5 text-sm text-ink hover:bg-head"
+              className="btn relative min-h-9 max-sm:order-1 border-0 bg-action-soft px-2.5 text-sm text-ink hover:bg-head"
               onClick={() => setOverlay((o) => (o === "files" ? null : "files"))}
               aria-expanded={overlay === "files"}
             >
               <IconFolder />
-              <span>{filesRootLabel(workspace, account)}</span>
+              <span className="max-sm:sr-only">{filesRootLabel(workspace, account)}</span>
               {waitingForMe.length > 0 && (
                 <span
                   className="absolute -right-1.5 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-action px-1 text-[10px] font-bold text-white ring-2 ring-surface"
@@ -434,10 +588,11 @@ export default function EditorShell({ id }: { id: string }) {
                   {waitingForMe.length}
                 </span>
               )}
-              <IconChevron dir="down" size={12} />
+              <span className="max-sm:hidden"><IconChevron dir="down" size={12} /></span>
             </button>
 
-            <h1 className="min-w-0 flex-1 basis-32 font-sans text-lg font-semibold text-ink">
+            <div className="min-w-0 flex-1 basis-32 max-sm:order-2 max-sm:basis-0">
+            <h1 className="font-sans text-lg font-semibold text-ink">
               {readOnly ? (
                 <span className="block truncate" title={sop.meta.title || "SOP tanpa judul"}>
                   {sop.meta.title || "SOP tanpa judul"}
@@ -453,16 +608,32 @@ export default function EditorShell({ id }: { id: string }) {
                 />
               )}
             </h1>
+            {sop.status !== "draft" && (
+              <button
+                type="button"
+                data-sop-status={sop.status}
+                className="flex max-w-full items-center gap-1.5 rounded px-0 text-left text-xs text-muted hover:text-ink hover:underline"
+                onClick={() => setTab("pengesahan")}
+                title="Buka Pengesahan dan revisi"
+              >
+                <span aria-hidden className={cx("size-2 shrink-0 rounded-full", sop.status === "published" ? "bg-ok" : sop.status === "obsolete" ? "bg-danger" : "bg-[#d98a00]")} />
+                <span className="truncate">
+                  {DOC_STATUS_LABEL[sop.status]}
+                  {pending && ` · ${pending.accountId === account?.id ? "menunggu Anda" : pending.name}`}
+                </span>
+              </button>
+            )}
+            </div>
             {docRecord && (
               <>
                 <button
                   type="button"
                   data-drafts-trigger
-                  className="btn min-h-9 shrink-0 border-0 bg-action-soft px-2.5 text-sm text-ink hover:bg-head"
+                  className="btn min-h-9 shrink-0 max-sm:hidden border-0 bg-action-soft px-2.5 text-sm text-ink hover:bg-head"
                   onClick={() => setOverlay((o) => (o === "drafts" ? null : "drafts"))}
                   aria-label="Kelola draf dan versi"
                   aria-expanded={overlay === "drafts"}
-                  title={waitingFor ? `${draftChipLabel} · ${waitingFor}` : "Kelola draf dan versi"}
+                  title="Kelola draf dan versi"
                 >
                   <span className="max-w-[10rem] truncate">{draftChipLabel}</span>
                   <IconChevron dir="down" size={12} />
@@ -481,15 +652,15 @@ export default function EditorShell({ id }: { id: string }) {
               </span>
             )}
 
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2 max-sm:hidden">
 
               {canShare(docRecord, account) && (
-                <button type="button" className="btn min-h-9 px-3 text-sm" onClick={() => setOverlay("share")}>
+                <button type="button" className="btn min-h-9 px-3 text-sm max-sm:order-6" onClick={() => setOverlay("share")}>
                   Bagikan
                 </button>
               )}
 
-              <span className="lg:hidden">
+              <span className="max-sm:order-3 lg:hidden">
                 <button
                   type="button"
                   className="btn btn-icon min-h-9 w-9"
@@ -501,11 +672,11 @@ export default function EditorShell({ id }: { id: string }) {
               </span>
 
               {isDecider && (
-                <button type="button" className="btn btn-primary min-h-9 px-3.5 text-sm" onClick={goDecide}>
+                <button type="button" className="btn btn-primary min-h-9 px-3.5 text-sm max-sm:order-6" onClick={goDecide}>
                   Beri keputusan
                 </button>
               )}
-              <span className={tab === "pratinjau" ? undefined : "max-sm:hidden"}><button
+              <span className={tab === "pratinjau" ? "max-sm:order-7 max-sm:ml-auto" : "max-sm:hidden"}><button
                 type="button"
                 className={cx("btn min-h-9 px-3.5 text-sm", tab === "pratinjau" && !isDecider && "btn-primary")}
                 onClick={tab === "pratinjau" ? printNow : () => setTab("pratinjau")}
@@ -514,8 +685,35 @@ export default function EditorShell({ id }: { id: string }) {
                 {tab === "pratinjau" ? "Cetak / Simpan PDF" : "Pratinjau & Cetak"}
               </button></span>
             </div>
+            <div className="relative order-3 shrink-0 sm:hidden" onKeyDown={(e) => e.key === "Escape" && setMoreOpen(false)}>
+              <button type="button" className="btn btn-icon min-h-9 w-9" data-drafts-trigger aria-label="Menu lainnya" aria-expanded={moreOpen} onClick={() => { setOverlay(null); setMoreOpen((o) => !o); }}>
+                <IconMore />
+              </button>
+              {moreOpen && (
+                <>
+                  <button type="button" aria-label="Tutup menu" tabIndex={-1} className="fixed inset-0 z-30 cursor-default" onClick={() => setMoreOpen(false)} />
+                  <div className="absolute right-0 top-full z-40 mt-1.5 w-60 rounded-xl border border-line bg-surface p-2 shadow-lg">
+                    {docRecord && (
+                      <button type="button" data-drafts-trigger className="pop-row min-h-11 text-sm" onClick={() => { setMoreOpen(false); setOverlay("drafts"); }}>
+                        Versi: {draftChipLabel}
+                      </button>
+                    )}
+                    {canShare(docRecord, account) && (
+                      <button type="button" className="pop-row min-h-11 text-sm" onClick={() => { setMoreOpen(false); setOverlay("share"); }}>Bagikan</button>
+                    )}
+                    <button type="button" className="pop-row min-h-11 text-sm" onClick={() => { setMoreOpen(false); setOverlay("settings"); }}>Pengaturan</button>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </header>
+
+        {isDecider && (
+          <div className="no-print px-4 pb-2 sm:hidden">
+            <button type="button" className="btn btn-primary min-h-11 w-full" onClick={goDecide}>Beri keputusan</button>
+          </div>
+        )}
 
         <input
           ref={fileRef}
@@ -551,20 +749,12 @@ export default function EditorShell({ id }: { id: string }) {
           <p className="no-print bg-decision-soft px-4 py-2 text-sm text-ink">Penyuntingan hanya tersedia di layar lebih lebar. Di HP Anda bisa membaca SOP.{isDecider ? " Keputusan persetujuan tetap bisa diberikan dari HP." : ""}</p>
         )}
 
-        {sop.status !== "draft" && (
-          <div className="no-print mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-decision-soft px-4 py-2 text-sm text-ink sm:px-6">
-            <p>
-              {sop.status === "published"
-                ? "SOP ini sudah berlaku dan tidak bisa disunting. Untuk mengubahnya, pemilik memakai tombol + Mulai revisi di tab Pengesahan dan revisi."
-                : sop.status === "obsolete"
-                  ? "SOP ini sudah dicabut dan tidak bisa disunting."
-                  : `SOP sedang dalam proses persetujuan, jadi isinya terkunci.${pending ? ` Menunggu ${pending.accountId === account?.id ? "Anda" : pending.name}.` : ""}`}
-            </p>
-            {(sop.status === "review" || sop.status === "approved") && account?.id === ownerAccountId && (
-              <button type="button" className="btn min-h-9 text-sm" onClick={handlers.withdraw}>
-                Tarik kembali pengajuan
-              </button>
-            )}
+        {viewed && tab === "pratinjau" && (
+          <div className="no-print bg-decision-soft">
+            <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 text-sm text-ink sm:px-6">
+              <p>Menampilkan versi v{viewed.version} (hanya baca).</p>
+              <button type="button" className="btn min-h-9 text-sm" onClick={() => setViewId(null)}>Kembali ke dokumen</button>
+            </div>
           </div>
         )}
 
@@ -623,6 +813,8 @@ export default function EditorShell({ id }: { id: string }) {
                 onDecision={handlers.decide}
               onWithdraw={handlers.withdraw}
                 onCreateVersion={handlers.createVersion}
+                canRevise={canRevise}
+                revokedReason={docRecord?.versions.find((v) => v.label === "Dicabut")?.note}
                 issues={issues}
                 onGo={goToIssue}
                 onOpenSettings={() => setOverlay("settings")}
@@ -633,15 +825,16 @@ export default function EditorShell({ id }: { id: string }) {
 
           {tab === "pratinjau" && (
             <div id="panel-pratinjau" role="tabpanel" aria-labelledby="tab-pratinjau" className="@container">
+              <div className="sm:hidden"><button type="button" className="btn btn-primary no-print mb-3 min-h-11 w-full" onClick={printNow}>Cetak / Simpan PDF</button></div>
               <div className="grid gap-6 @min-[1100px]:grid-cols-[minmax(0,1fr)_340px] @min-[1100px]:items-start @min-[1100px]:gap-7 print:block">
                 <div className="min-w-0">
-                  <DocumentPreview sop={sop} onFix={goToField} ownerName={docRecord?.ownerName ?? account?.name ?? ""} printedBy={account?.name ?? ""} />
+                  <DocumentPreview sop={viewed?.sop ?? sop} onFix={viewed ? () => setViewId(null) : goToField} ownerName={docRecord?.ownerName ?? account?.name ?? ""} printedBy={account?.name ?? ""} />
                 </div>
                 <DocumentRail
                   className="order-first @min-[1100px]:sticky @min-[1100px]:top-20 @min-[1100px]:order-none @min-[1100px]:max-h-[calc(100vh-6rem)] @min-[1100px]:overflow-auto"
-                  info={docInfo(sop)}
-                  actorCount={sop.actors.length}
-                  issues={issues}
+                  info={docInfo(viewed?.sop ?? sop)}
+                  actorCount={(viewed?.sop ?? sop).actors.length}
+                  issues={viewed ? [] : issues}
                   tab={railTab}
                   onTab={setRailTab}
                   onGo={goToIssue}
@@ -650,7 +843,7 @@ export default function EditorShell({ id }: { id: string }) {
                   onDismiss={() => setConfirmPrint(false)}
                   onView={(patch) => apply((cur) => ops.updateView(cur, patch))}
                   onReset={() => apply((cur) => ops.resetView(cur))}
-                  readOnly={readOnly}
+                  readOnly={readOnly || !!viewed}
                 />
               </div>
             </div>
@@ -669,50 +862,7 @@ export default function EditorShell({ id }: { id: string }) {
       </div>
 
       {showGuide && <Panduan onClose={() => setShowGuide(false)} />}
-      <EditorPopovers
-        overlay={overlay}
-        onClose={() => setOverlay(null)}
-        collapsed={sidebarCollapsed}
-        filesAnchorRef={filesBtnRef}
-        workspace={visibleWorkspace}
-        currentSopId={id}
-        currentSopTitle={sop.meta.title}
-        accountName={account?.name ?? ""}
-        accountEmail={account?.email ?? ""}
-        accountTitle={account?.title ?? ""}
-        accountId={account?.id ?? ""}
-        accountUnit={account ? accountUnitName(account) : ""}
-        isAdmin={account?.isAdmin === true}
-        canCreate={!!account && canCreateSop(account)}
-        readOnly={readOnly}
-        doc={docRecord}
-        prefs={prefs}
-        onUpdatePrefs={updatePrefs}
-        onOpenSop={(targetId) => router.push(`/editor/${encodeURIComponent(targetId)}`)}
-        onCreateSop={handlers.createSop}
-        onCreateFolder={handlers.createFolder}
-        onExportJson={handlers.exportJson}
-        onImportJson={pickFile}
-        onOpenGuide={openGuide}
-        onLogout={signOut}
-        onAccountsChanged={async () => {
-          await refreshAccounts();
-        }}
-        onUpdateProfile={updateProfile}
-        hasSignature={!!account?.hasSignature}
-        onSignatureChanged={markSignature}
-        onSelectDraft={handlers.selectDraft}
-        onCreateDraft={handlers.createDraft}
-        onRenameDraft={handlers.renameDraft}
-        onDuplicateDraft={handlers.duplicateDraft}
-        onDeleteDraft={handlers.deleteDraft}
-        onRestoreVersion={handlers.restoreVersion}
-        onOpenLockDialog={() => setOverlay("lockVersion")}
-        onLockVersion={handlers.lockVersion}
-        onAddShare={handlers.addShare}
-        onChangeShareRole={handlers.changeShareRole}
-        onRemoveShare={handlers.removeShare}
-      />
+      {popovers}
     </div>
   );
 }

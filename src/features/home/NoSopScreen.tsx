@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { accountUnitName, type Account } from "@/domain/accounts";
+import { accountUnitName, canCreateSop, type Account } from "@/domain/accounts";
 import SettingsDialog from "@/features/editor/popovers/SettingsDialog";
 import { useSession } from "@/store/useSession";
 import { DEFAULT_UI_PREFS } from "@/store/workspace";
 
 const noop = () => undefined;
 
-/** Halaman awal Direktur/admin saat belum ada SOP yang bisa dibuka (mereka tidak membuat SOP). */
+/** Halaman awal saat belum ada SOP yang bisa dibuka: Direktur/admin, atau penyusun yang masuk dari HP. */
 export default function NoSopScreen({ account }: { account: Account }) {
   const router = useRouter();
   const { logout, refreshAccounts, updateProfile, markSignature } = useSession();
@@ -25,6 +25,8 @@ export default function NoSopScreen({ account }: { account: Account }) {
       <p className="text-muted">
         {account.isAdmin
           ? "Buat akun SPV, Manager, dan Direktur. SOP muncul di sini setelah SPV atau Manager menyusunnya."
+          : canCreateSop(account)
+          ? "Membuat SOP hanya bisa di layar yang lebih lebar. Buka Sopafe di komputer."
           : "SOP muncul di sini setelah diajukan untuk Anda sahkan atau sudah terbit."}
       </p>
       <div className="flex flex-wrap gap-2">

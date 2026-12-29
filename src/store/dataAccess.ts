@@ -30,7 +30,7 @@ export interface DataAccess {
 
 export interface ApprovalRequest {
   docId: string;
-  action: "submit" | "withdraw" | "approve" | "reject";
+  action: "submit" | "withdraw" | "approve" | "reject" | "revoke";
   reason: string;
   seenSubmittedAt: string | null;
 }

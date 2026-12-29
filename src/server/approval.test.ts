@@ -217,3 +217,38 @@ describe("catatan keputusan", () => {
   });
 });
 
+
+describe("temuan spec", () => {
+  const revise = () => {
+    const ws = publish();
+    const r = act.createVersion({ ws, sop: active(ws), actor: rina }, "1.1", "Ubah langkah");
+    if (!r.ok) throw new Error(r.error);
+    return patchSop(r.workspace, (s) => ({ ...s, approval: { ...s.approval, reviewer: who(hendra), approver: who(bambang) } }));
+  };
+  it("admin tidak bisa mencabut SOP", () => {
+    expect(run(publish(), { ...bambang, isAdmin: true }, "revoke").ok).toBe(false);
+  });
+  it("cabut menghentikan draf revisi, juga yang sedang diperiksa", () => {
+    for (const ws of [revise(), must(revise(), rina, "submit")]) {
+      const revoked = must(ws, bambang, "revoke");
+      expect(active(revoked).status).toBe("obsolete");
+      expect(run(revoked, rina, "submit").ok).toBe(false);
+    }
+  });
+  it("draf revisi lama yang selamat dari pencabutan tidak bisa diajukan lagi", () => {
+    const ws = revise();
+    const revoked = must(ws, bambang, "revoke");
+    const broken = patchDoc(revoked, (d) => ({ ...d, activeDraftId: ws.docs.d1.activeDraftId, drafts: ws.docs.d1.drafts }));
+    expect(run(broken, rina, "submit")).toMatchObject({ ok: false, error: expect.stringContaining("dicabut") });
+  });
+  it("Direktur dengan izin lama belum membaca revisi yang sedang diperiksa", () => {
+    const review = must(revise(), rina, "submit");
+    expect(workspaceForAccount(review, bambang).docs.d1.drafts).toEqual([]);
+    expect(workspaceForAccount(must(review, hendra, "approve"), bambang).docs.d1.drafts.length).toBeGreaterThan(0);
+  });
+  it("batalkan revisi tercatat di log", () => {
+    const ws = revise();
+    const r = act.cancelRevision({ ws, sop: active(ws), actor: rina });
+    expect(r.ok && r.workspace.audit.at(-1)?.detail).toBe("Revisi v1.1 dibatalkan");
+  });
+});

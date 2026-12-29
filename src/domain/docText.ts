@@ -48,7 +48,8 @@ export function toBlock(text: string, mode: TextMode): Block | null {
 
 export const FORM_LABEL = { cetak: "Cetak", elektronik: "Elektronik (PDF)" } as const;
 
-export function copyStatus(published: boolean, form: "cetak" | "elektronik"): string {
+export function copyStatus(published: boolean, form: "cetak" | "elektronik", revoked = false): string {
+  if (revoked) return "Tidak berlaku";
   if (!published) return "Tidak terkendali (draf)";
   return form === "cetak" ? "Terkendali" : "Tidak terkendali bila dicetak";
 }

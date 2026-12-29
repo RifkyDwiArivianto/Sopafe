@@ -22,20 +22,13 @@ test("fitur adaptasi mockup: pill sidebar, berkas & folder, draf & versi, koment
   await sidebar.getByRole("button", { name: "Kirim" }).click();
   await expect(sidebar.getByText("Mohon periksa lampiran KTP.")).toBeVisible();
 
-  // 2. Draf & versi: buka popup, buat draf baru, tetapkan versi
+  // 2. Riwayat versi: SOP baru belum punya versi tersimpan
   await page.locator(".top-bar").getByRole("button", { name: "Kelola draf dan versi" }).click();
-  const draftDlg = page.getByRole("dialog", { name: "Kelola draf dan versi" });
-  await expect(draftDlg).toBeVisible();
-  await draftDlg.getByRole("button", { name: /Jadikan versi tetap/ }).click();
-
-  const verDlg = page.getByRole("dialog", { name: "Tetapkan sebagai versi" });
-  await expect(verDlg).toBeVisible();
-  await verDlg.getByLabel("Catatan perubahan (opsional)").fill("Versi awal siap tinjau");
-  await verDlg.getByRole("button", { name: "Tetapkan versi 1.0" }).click();
-
-  // Setelah menetapkan versi, tab Audit terbuka & mencatat aktivitasnya
-  await expect(sidebar.getByRole("tab", { name: /Audit/ })).toHaveAttribute("aria-selected", "true");
-  await expect(sidebar.getByText(/Versi 1\.0 ditetapkan dari draf/)).toBeVisible();
+  const versiDlg = page.getByRole("dialog", { name: "Riwayat versi" });
+  await expect(versiDlg.getByText("Versi tersimpan otomatis saat SOP disahkan.")).toBeVisible();
+  await expect(versiDlg.getByRole("button", { name: /Jadikan versi tetap/ })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(versiDlg).toBeHidden();
 
   // 3. Berkas popup: folder bersarang & folder baru
   await page.getByRole("button", { name: /^(Semua departemen|SOP )/ }).first().click();

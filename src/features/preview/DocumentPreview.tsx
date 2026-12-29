@@ -169,11 +169,12 @@ export default function DocumentPreview({ sop, onFix, ownerName = "", printedBy 
     const ro = new ResizeObserver(() => {
       const raw = Math.min(1, (el.clientWidth - 2) / widest);
       /* Di desktop panel samping sempit: boleh mengecil lebih jauh agar kertas tidak terpotong. */
-      setFit(Math.max(window.innerWidth >= 1024 ? 0.35 : MIN_SCALE, raw));
+      const floor = window.innerWidth >= 1024 ? 0.35 : Math.min(MIN_SCALE, (el.clientWidth - 2) / cover.w);
+      setFit(Math.max(floor, raw));
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [widest]);
+  }, [widest, cover.w]);
   /* Kertas selalu mengikuti lebar panel (tanpa zoom manual); di bawah skala terkecil ia digulir ke samping. */
   const scale = fit;
   /* Bilah gulir ke samping ada di dasar kertas yang panjang, jadi tidak terlihat. Beri petunjuk bila ada sisi kanan yang tersembunyi. */
@@ -228,7 +229,7 @@ export default function DocumentPreview({ sop, onFix, ownerName = "", printedBy 
     <div style={rootStyle}>
       <style>
         {wide
-          ? `@page { size: A4 landscape; margin: 0; } @page sop-portrait { size: A4 portrait; margin: 0; }`
+          ? `@page { size: A4 portrait; margin: 0; } @page sop-landscape { size: A4 landscape; margin: 0; }`
           : `@page { size: A4 portrait; margin: 0; }`}
       </style>
       {hasMissingIdentity && !hintGone && (

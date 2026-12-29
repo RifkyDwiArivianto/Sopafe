@@ -59,9 +59,14 @@ function editable(ctx: Ctx): DocRecord | null {
 
 /* ---------- alur persetujuan ---------- */
 
+/** SOP yang sudah dicabut tidak bisa dihidupkan lagi lewat draf revisi yang tertinggal. */
+const isRevoked = (doc: DocRecord) => doc.versions.some((v) => v.label === "Dicabut") && !doc.versions.some((v) => v.sop.status === "published");
+const revokedError = "SOP ini sudah dicabut, jadi tidak bisa diajukan atau disahkan lagi.";
+
 export function submitForReview(ctx: Ctx): Result {
   const doc = editable(ctx);
   if (!doc) return fail(cannotEdit);
+  if (isRevoked(doc)) return fail(revokedError);
   if (ctx.sop.approval.owner?.accountId !== ctx.actor.id) return fail("Hanya penyusun dokumen yang dapat mengajukan SOP.");
   const errors = validate(ctx.sop).filter((i) => i.severity === "error");
   if (errors.length > 0) {
@@ -135,6 +140,7 @@ export function decide(ctx: Ctx, decision: "approve" | "reject", reason = ""): R
   if (actor.id !== expectedId || actor.id === sop.approval.owner?.accountId) {
     return fail("Akun ini tidak ditugaskan untuk memberi keputusan pada tahap tersebut.");
   }
+  if (decision === "approve" && isRevoked(doc)) return fail(revokedError);
   if (decision === "reject" && !reason.trim()) return fail("Alasan penolakan wajib diisi.");
   const now = iso(ctx);
   const stamp = { accountId: actor.id, recordId: uid("appr"), name: actor.name, title: actor.title, at: now };
@@ -230,6 +236,18 @@ export function createVersion(ctx: Ctx, version: string, description: string, se
   return { ok: true, workspace: ws, sop: draft, notice: `Draf versi ${version} dibuat. Nomor SOP tetap sama.` };
 }
 
+/** Membuang draf revisi dan kembali ke SOP yang sedang berlaku. */
+export function cancelRevision(ctx: Ctx): Result {
+  const doc = docOf(ctx);
+  const published = doc?.drafts.find((d) => d.sop.status === "published");
+  if (!doc || ctx.sop.status !== "draft" || !published) return fail("Tidak ada revisi yang bisa dibatalkan.");
+  if (doc.ownerId !== ctx.actor.id) return fail("Hanya pemilik dokumen yang dapat membatalkan revisi.");
+  const next: DocRecord = { ...doc, updatedAt: iso(ctx), activeDraftId: published.id, drafts: doc.drafts.filter((d) => d.id !== doc.activeDraftId) };
+  const version = ctx.sop.meta.version || "1.0";
+  const ws = logDoc(putDoc(ctx.ws, next), doc.id, ctx.actor, "draft-deleted", `Revisi v${version} dibatalkan`, iso(ctx));
+  return { ok: true, workspace: ws, sop: published.sop, notice: "Draf revisi dibuang. Versi berlaku tetap." };
+}
+
 /** Memulihkan isi versi lama sebagai draf baru. Selalu berstatus Draf dengan versi yang lebih tinggi, tanpa cap lama. */
 export function restoreVersion(ctx: Ctx, versionId: string): Result {
   const doc = editable(ctx);
@@ -279,7 +297,7 @@ export function importSop(ctx: Ctx, imported: Sop): Result {
     ok: true,
     workspace: ws,
     sop,
-    notice: `Berkas dimuat: ${sop.steps.length} langkah. Nomor, versi, status, dan persetujuan tetap milik dokumen ini. Tekan Urungkan untuk membatalkan.`,
+    notice: `Berkas dimuat: ${sop.steps.length} langkah. Nomor, versi, status, dan persetujuan tetap milik dokumen ini. Impor tidak bisa diurungkan.`,
   };
 }
 

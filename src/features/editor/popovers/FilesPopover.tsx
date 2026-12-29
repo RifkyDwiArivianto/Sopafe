@@ -22,6 +22,7 @@ export default function FilesPopover({
   onOpenSop,
   onCreateSop,
   canCreate,
+  canCreateFolder,
   onCreateFolder,
 }: PopoversProps) {
   const currentDoc = workspace.docs[currentSopId];
@@ -386,7 +387,7 @@ export default function FilesPopover({
           <IconPlus /> SOP baru{cur && !isCollection ? " di sini" : ""}
         </button>
           )}
-        {!isCollection && (
+        {!isCollection && canCreateFolder && (
           <button
             type="button"
             className="btn text-xs"

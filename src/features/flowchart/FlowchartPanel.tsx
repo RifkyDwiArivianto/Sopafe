@@ -1,10 +1,11 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { layout } from "@/domain/layout";
-import type { Sop } from "@/domain/sop";
+import { DOC_STATUS_LABEL, type Sop } from "@/domain/sop";
 import { IconFitWidth } from "../editor/icons";
 import FlowchartSvg from "./FlowchartSvg";
+import { exportFlowchartPng } from "./exportPng";
 
 /** `embedded`: dipasang di panel samping yang sudah punya gulir sendiri, jadi kanvas tidak membatasi tingginya lagi. */
 export default function FlowchartPanel({ sop, selectedId, onSelect, embedded = false }: { sop: Sop; selectedId: string | null; onSelect: (id: string) => void; embedded?: boolean }) {
@@ -26,6 +27,26 @@ export default function FlowchartPanel({ sop, selectedId, onSelect, embedded = f
   const [fitChoice, setFitChoice] = useState<boolean | null>(null);
   const fit = fitChoice ?? lanes <= 4;
   const L = useMemo(() => layout(sop, { laneWidth, tall: true }), [sop, laneWidth]);
+  /* digambar ulang di luar layar: ukuran penuh, tanpa sorotan langkah, tidak bergantung lebar panel */
+  const [exporting, setExporting] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const source = useRef<HTMLDivElement>(null);
+  const full = useMemo(() => (exporting ? layout(sop, { laneWidth: 220, tall: true, labelFontSize: 14 }) : null), [sop, exporting]);
+  useEffect(() => {
+    const svg = source.current?.querySelector("svg");
+    if (!exporting || !svg) return;
+    const { title, number, version } = sop.meta;
+    const subtitle = [number, `v${version || "1.0"}`, DOC_STATUS_LABEL[sop.status]].filter(Boolean).join(" · ");
+    const legend = [
+      sop.steps.some((s) => s.controlPoint) && "(!) = titik kontrol",
+      full?.edges.some((e) => e.back) && "Garis putus-putus = kembali ke langkah sebelumnya",
+    ].filter(Boolean).join("     ");
+    const name = (title || "SOP").replace(/[^\p{L}\p{N}]+/gu, "-");
+    exportFlowchartPng(svg, title || "SOP tanpa judul", subtitle, legend, `flowchart-${name}.png`)
+      .catch(() => setFailed(true))
+      .finally(() => setExporting(false));
+  }, [exporting, full, sop]);
+
   return (
     <section aria-label="Flowchart" className="min-w-0">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 pb-2">
@@ -42,12 +63,19 @@ export default function FlowchartPanel({ sop, selectedId, onSelect, embedded = f
           >
             <IconFitWidth />
           </button>
+          {sop.steps.length > 0 && (
+            <button type="button" className="btn text-sm" disabled={exporting} onClick={() => { setFailed(false); setExporting(true); }}>
+              Unduh PNG
+            </button>
+          )}
         </div>
         <ul className="flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-muted" aria-label="Arti bentuk simbol">
           <li><span aria-hidden className="mr-1 inline-block h-2.5 w-4 rounded-full bg-ink align-middle" />Mulai/Selesai</li>
           <li><span aria-hidden className="mr-1 inline-block h-2.5 w-4 rounded-[2px] border border-ink bg-white align-middle" />Proses</li>
           <li><span aria-hidden className="mr-1 inline-block h-2.5 w-4 border border-decision bg-decision-soft align-middle" />Keputusan</li>
           <li><span aria-hidden className="mr-1 inline-block h-2.5 w-4 border border-doc bg-doc-soft align-middle" />Dokumen</li>
+          {sop.steps.some((s) => s.controlPoint) && <li><span aria-hidden className="mr-1 inline-grid h-3.5 w-3.5 place-items-center rounded-full bg-decision text-[9px] font-bold text-white align-middle">!</span>Titik kontrol</li>}
+          {L.edges.some((e) => e.back) && <li><span aria-hidden className="mr-1 inline-block w-4 border-t border-dashed border-ink align-middle" />Kembali ke langkah sebelumnya</li>}
         </ul>
       </div>
       <div ref={canvasRef} className={`${embedded ? "" : "max-h-[calc(100vh-11rem)] "}overflow-auto border border-line-strong bg-surface`} tabIndex={0} role="region" aria-label="Kanvas flowchart, dapat digulir">
@@ -59,6 +87,12 @@ export default function FlowchartPanel({ sop, selectedId, onSelect, embedded = f
           </div>
         )}
       </div>
+      {failed && <p role="alert" className="pt-2 text-sm text-danger">Flowchart gagal diunduh. Coba lagi, atau pakai Cetak / Simpan PDF.</p>}
+      {full && (
+        <div ref={source} aria-hidden className="no-print pointer-events-none fixed top-0 -left-[10000px]" style={{ width: full.width }}>
+          <FlowchartSvg layout={full} steps={sop.steps} mode="text" fontSize={14} rowLines={false} ariaLabel="Salinan untuk unduhan" />
+        </div>
+      )}
     </section>
   );
 }

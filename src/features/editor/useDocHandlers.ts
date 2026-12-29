@@ -26,7 +26,7 @@ interface Deps {
   workspaceRef: MutableRefObject<WorkspaceState>;
   commit: (updater: (ws: WorkspaceState) => WorkspaceState) => void;
   replaceSop: (sop: Sop) => void;
-  runApproval: (action: "submit" | "withdraw" | "approve" | "reject", reason?: string) => Promise<string | null>;
+  runApproval: (action: "submit" | "withdraw" | "approve" | "reject" | "revoke", reason?: string) => Promise<string | null>;
   setNotice: (n: Notice) => void;
   closeOverlay: () => void;
   openSop: (id: string) => void;
@@ -62,7 +62,7 @@ export function useDocHandlers(d: Deps) {
     return c ? run(fn(c)) : false;
   }, [ctx, run]);
 
-  const approval = async (action: "submit" | "withdraw" | "approve" | "reject", reason?: string) => {
+  const approval = async (action: "submit" | "withdraw" | "approve" | "reject" | "revoke", reason?: string) => {
     try {
       const text = await d.runApproval(action, reason);
       if (text) setNotice({ kind: "ok", text });
@@ -85,6 +85,13 @@ export function useDocHandlers(d: Deps) {
     decide: (decision: "approve" | "reject", reason: string) => void approval(decision, reason),
     createVersion: (version: string, description: string, sections?: string) => {
       if (withCtx((c) => act.createVersion(c, version, description, sections))) d.onVersionCreated();
+    },
+    revoke: (reason: string) => {
+      closeOverlay();
+      void approval("revoke", reason);
+    },
+    cancelRevision: () => {
+      if (withCtx((c) => act.cancelRevision(c))) closeOverlay();
     },
     restoreVersion: (versionId: string) => {
       if (withCtx((c) => act.restoreVersion(c, versionId))) closeOverlay();
@@ -115,8 +122,8 @@ export function useDocHandlers(d: Deps) {
       commit((ws) => logDoc(ws, id, account, "exported", `SOP v${sop.meta.version || "1.0"} diekspor sebagai JSON`));
       downloadSopJson(sop);
     },
-    logPrint: () => {
-      const sop = useSopStore.getState().sop;
+    logPrint: (viewedSop?: Sop) => {
+      const sop = viewedSop ?? useSopStore.getState().sop;
       if (!account) return;
       commit((ws) => logDoc(ws, id, account, "printed", `SOP v${sop?.meta.version || "1.0"} dicetak`));
     },

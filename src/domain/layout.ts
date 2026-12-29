@@ -203,7 +203,7 @@ export function layout(sop: Sop, opts: LayoutOptions = {}): Layout {
   let top = headerH;
   /* simbol berteks di dokumen cetak: baris minimal setinggi simbol tertinggi di baris itu ditambah ruang napas; ruang itu harus cukup untuk saluran panah (6px dari garis baris) ditambah batang dan kepala panah (~10px) */
   const needed: number[] = Array(rowCount).fill(0);
-  if (opts.labeled || opts.tall) for (const s of sop.steps) needed[rowOf.get(s.id) ?? 0] = Math.max(needed[rowOf.get(s.id) ?? 0], heightOf.get(s.id)! + (opts.tall ? 40 : 34));
+  if (opts.labeled || opts.tall) for (const s of sop.steps) needed[rowOf.get(s.id) ?? 0] = Math.max(needed[rowOf.get(s.id) ?? 0], heightOf.get(s.id)! + (opts.tall ? 56 : 34));
   for (let r = 0; r < rowCount; r++) {
     const height = Math.max(minRow, opts.rowHeights?.[r] ?? 0, needed[r]);
     rows.push({ top, height });
@@ -233,7 +233,7 @@ export function layout(sop: Sop, opts: LayoutOptions = {}): Layout {
   const chan = (r: number) => rows[r].top + 6; // saluran masuk: tepat di atas baris r
   const chanOut = (r: number) => rows[r].top + rows[r].height - 6; // saluran keluar: tepat di bawah baris r (terpisah dari saluran masuk baris berikutnya)
   const fwdX = (lane: number) => (lane + 1) * laneW - margin * 0.55;
-  const backX = (lane: number) => (lane + 1) * laneW - margin * 0.95; // jalur kembali di tepi luar lajur, terpisah dari jalur maju
+  const backX = (lane: number) => (lane + 1) * laneW - margin * 0.3; // jalur kembali di tepi luar lajur, terpisah dari jalur maju
 
   const sideClear = (a: NodeBox, b: NodeBox) => {
     if (a.type !== "decision" || a.lane === b.lane) return false;
@@ -245,16 +245,38 @@ export function layout(sop: Sop, opts: LayoutOptions = {}): Layout {
 
   const labelsOf = new Map<string, Point[]>();
   const out: EdgePath[] = [];
-  for (const e of edges) {
+  /* keputusan yang sisi kanannya sudah dipakai satu cabang: cabang berikutnya keluar dari bawah, supaya garisnya tidak berimpit */
+  const rightUsed = new Set<string>();
+  // sisi maju diproses dulu agar cabang utama yang mendapat sisi kanan
+  for (const e of [...edges].sort((p, q) => Number(back.has(p.key)) - Number(back.has(q.key)))) {
     const a = nodes[e.from];
     const b = nodes[e.to];
     const isBack = back.has(e.key);
     let pts: Point[];
-    if (isBack) {
+    const viaBottom = (x: number): Point[] => [
+      { x: cx(a), y: a.y + a.h },
+      { x: cx(a), y: chanOut(a.row) },
+      { x, y: chanOut(a.row) },
+      { x, y: chan(b.row) },
+      { x: cx(b), y: chan(b.row) },
+      { x: cx(b), y: b.y },
+    ];
+    const taking = a.type === "decision" && rightUsed.has(a.id);
+    if (isBack && taking) {
+      pts = viaBottom(backX(a.lane));
+    } else if (isBack) {
       const x = backX(a.lane);
       pts = [{ x: a.x + a.w, y: cy(a) }, { x, y: cy(a) }, { x, y: chan(b.row) }, { x: cx(b), y: chan(b.row) }, { x: cx(b), y: b.y }];
     } else if (a.lane === b.lane && b.row === a.row + 1) {
       pts = [{ x: cx(a), y: a.y + a.h }, { x: cx(b), y: b.y }];
+    } else if (taking && b.lane >= a.lane) {
+      if (b.lane > a.lane && b.row > a.row) {
+        // jalur pendek: turun di celah kiri lajur tujuan, lalu masuk dari sisi kiri simbol
+        const x = b.lane * laneW + margin * 0.45;
+        pts = [{ x: cx(a), y: a.y + a.h }, { x: cx(a), y: chanOut(a.row) }, { x, y: chanOut(a.row) }, { x, y: cy(b) }, { x: b.x, y: cy(b) }];
+      } else {
+        pts = viaBottom(fwdX(b.lane));
+      }
     } else if (sideClear(a, b)) {
       const dir = b.lane > a.lane ? 1 : -1;
       pts = [{ x: dir > 0 ? a.x + a.w : a.x, y: cy(a) }, { x: cx(b), y: cy(a) }, { x: cx(b), y: b.y }];
@@ -276,18 +298,19 @@ export function layout(sop: Sop, opts: LayoutOptions = {}): Layout {
       ];
     }
 
+    if (a.type === "decision" && pts[0].x === a.x + a.w) rightUsed.add(a.id);
+
     let labelAt: Point | undefined;
     if (e.label) {
       let at: Point;
       if (pts[1].y === pts[0].y) {
-        // keluar dari sisi: taruh label dekat tikungan agar cabang yang berbagi segmen tidak bertumpuk
+        // keluar dari sisi: label menempel di dekat sudut keputusan agar jelas cabang mana
         const dir = Math.sign(pts[1].x - pts[0].x) || 1;
-        const dist = Math.abs(pts[1].x - pts[0].x);
-        at = { x: dist >= 56 ? pts[1].x - dir * 20 : pts[0].x + dir * 14, y: pts[0].y - 6 };
+        at = { x: pts[0].x + dir * 18, y: pts[0].y - 6 };
       } else {
         const moved = pts.find((p) => p.x !== pts[0].x);
         const side = moved && moved.x < pts[0].x ? -1 : 1;
-        at = { x: pts[0].x + side * 13, y: pts[0].y + 11 };
+        at = { x: pts[0].x + side * 22, y: pts[0].y + 12 };
       }
       // geser ke bawah/atas bila menabrak label lain dari simpul yang sama
       const used = labelsOf.get(e.from) ?? [];

@@ -18,6 +18,7 @@ export interface PopoversProps {
   accountUnit: string;
   isAdmin: boolean;
   canCreate: boolean;
+  canCreateFolder: boolean;
   readOnly?: boolean;
   doc: DocRecord | null;
   prefs: UiPrefs;
@@ -26,7 +27,8 @@ export interface PopoversProps {
   onCreateSop: (folderId: string | null) => void;
   onCreateFolder: (parentId: string | null, name: string) => boolean;
   onExportJson: () => void;
-  onImportJson: () => void;
+  /** kosong = impor tidak tersedia (HP) */
+  onImportJson?: () => void;
   onOpenGuide: () => void;
   onLogout: () => void;
   onAccountsChanged: () => Promise<void>;
@@ -39,6 +41,13 @@ export interface PopoversProps {
   onDuplicateDraft: (draftId: string) => void;
   onDeleteDraft: (draftId: string) => void;
   onRestoreVersion: (versionId: string) => void;
+  canRevise: boolean;
+  onView: (versionId: string) => void;
+  viewId: string | null;
+  onBack: () => void;
+  onCancelRevision: () => void;
+  canRevoke: boolean;
+  onRevoke: (reason: string) => void;
   onOpenLockDialog: () => void;
   onLockVersion: (version: string, note: string) => void;
   onAddShare: (accountId: string, role: Exclude<ShareRole, "Pemilik">) => void;

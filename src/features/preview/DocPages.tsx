@@ -30,7 +30,7 @@ export interface PageCtx {
 export const STATUS_DOC: Record<Sop["status"], string> = {
   draft: "DRAF",
   review: "DITINJAU",
-  approved: "DISETUJUI",
+  approved: "MENUNGGU PENGESAHAN",
   published: "TERKENDALI / BERLAKU",
   obsolete: "TIDAK BERLAKU",
 };
@@ -438,7 +438,7 @@ export function CoverPage({
                   <td style={{ ...td, textAlign: "center" }}>{i + 1}</td>
                   <td style={td}>{d.unit}</td>
                   <td style={td}>{FORM_LABEL[d.form]}</td>
-                  <td style={td}>{copyStatus(published, d.form)}</td>
+                  <td style={td}>{copyStatus(published, d.form, sop.status === "obsolete")}</td>
                 </tr>
               ))}
             </tbody>
@@ -446,14 +446,14 @@ export function CoverPage({
         </>
       )}
 
-      {showSignature && <Approvals sop={sop} />}
+      <Approvals sop={sop} wetSpace={showSignature} />
       </div>
       <PageFooter sop={sop} page={ctx.page} total={ctx.total} printedBy={ctx.printedBy} printDate={ctx.printDate} />
     </section>
   );
 }
 
-function Approvals({ sop }: { sop: Sop }) {
+function Approvals({ sop, wetSpace }: { sop: Sop; wetSpace: boolean }) {
   const a = sop.approval;
   const m = sop.meta;
 
@@ -509,7 +509,7 @@ function Approvals({ sop }: { sop: Sop }) {
                 </div>
                 <div
                   style={{
-                    height: 60,
+                    height: wetSpace ? 60 : undefined,
                     display: "flex",
                     flexDirection: "column",
                     alignItems: "center",

@@ -93,20 +93,14 @@ const BAGIAN: Bagian[] = [
     judul: "Draf dan versi",
     isi: (
       <>
-        <p>Chip draf di bilah atas membuka pengelola draf dan versi.</p>
-        <Sub>Draf</Sub>
+        <p>Chip versi di bilah atas membuka riwayat versi. Di HP, pilih lewat menu titik tiga.</p>
+        <Sub>Versi</Sub>
         <Ul>
-          <li>Draf adalah salinan kerja. <B>Salin jadi draf baru</B> menyalin isi saat ini dan langsung berpindah ke salinan itu.</li>
-          <li>Klik nama draf untuk berpindah. Tombol titik tiga membuka Ganti nama, Duplikat, dan Hapus.</li>
-          <li>Draf yang sedang disunting dan draf satu-satunya tidak bisa dihapus.</li>
+          <li>Versi tersimpan otomatis saat SOP disahkan. Versi berlaku dan versi sebelumnya bisa dilihat dan dicetak (hanya baca).</li>
+          <li><B>Batalkan revisi</B> (pemilik) membuang draf revisi dan kembali ke versi berlaku.</li>
+          <li><B>Cabut SOP…</B> (Direktur) menghentikan SOP, termasuk revisi yang belum terbit. Alasan wajib diisi.</li>
+          <li>Revisi baru dimulai dari <B>Pengesahan dan revisi</B>, bukan dari sini.</li>
         </Ul>
-        <Sub>Versi tetap</Sub>
-        <Ul>
-          <li><B>Jadikan versi tetap…</B> mengunci isi draf sebagai titik versi. Versi tetap tidak bisa diubah lagi.</li>
-          <li><B>Pulihkan sebagai draf baru</B> membuat draf dari versi lama tanpa menimpa apa pun.</li>
-          <li>Penerbitan resmi dilakukan lewat Pengesahan dan revisi, bukan dari sini.</li>
-        </Ul>
-        <p className="mt-3">Saat SOP sedang ditinjau atau sudah disahkan, aksi draf dan penyuntingan dinonaktifkan.</p>
       </>
     ),
   },
@@ -120,7 +114,7 @@ const BAGIAN: Bagian[] = [
         <Ul>
           <li>Orientasi kertas, ukuran huruf, dan kerapatan baris.</li>
           <li>Tampilkan atau sembunyikan tabel identitas, kolom Keterangan, dan baris opsional yang kosong. Kop, Mutu baku, dan kepala halaman wajib sehingga tidak bisa dimatikan.</li>
-          <li>Ruang tanda tangan basah. Cap persetujuan digital tetap tercetak.</li>
+          <li>Ruang tanda tangan basah. Bila dimatikan, lembar pengesahan dan cap digital tetap tercetak.</li>
         </Ul>
         <Sub>Mencetak</Sub>
         <Ol>

@@ -82,7 +82,7 @@ test("halaman Dokumen: penanda isian kosong, pengaturan tampilan, dan reset", as
   await page.getByRole("tab", { name: "Tampilan" }).click();
   await expect(page.getByText("Disusun oleh")).toBeVisible();
   await page.getByRole("switch", { name: /Ruang tanda tangan basah/ }).uncheck();
-  await expect(page.getByText("Disusun oleh")).toHaveCount(0);
+  await expect(page.getByText("Disusun oleh")).toBeVisible(); // lembar pengesahan tetap ada
   await page.getByRole("button", { name: "Besarkan huruf" }).click();
   await expect(page.getByText("10 pt")).toBeVisible();
   await page.getByRole("radio", { name: /Times/ }).check();

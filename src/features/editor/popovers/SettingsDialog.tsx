@@ -195,8 +195,18 @@ export default function SettingsDialog({
         height: "min(500px, calc(100vh - 24px))",
       }}
     >
+        <button
+          type="button"
+          className="btn btn-icon absolute right-3 top-2 z-10 sm:top-3"
+          aria-label="Tutup"
+          onClick={onClose}
+        >
+          <IconClose />
+        </button>
+
       <div className="flex shrink-0 flex-col gap-1 bg-[#f1f4f9] p-3 sm:w-44 sm:gap-0.5 sm:px-2 sm:py-3">
-        <b className="px-2 pb-1 text-base sm:px-3 sm:pb-2.5 sm:pt-1">Pengaturan</b>
+        <b className="px-2 pb-2 pt-1 text-base sm:px-3 sm:pb-2.5 sm:pt-1">Pengaturan</b>
+        <div className="flex flex-wrap gap-1 sm:flex-col sm:gap-0.5">
         <div role="tablist" aria-label="Bagian pengaturan" className="flex flex-wrap gap-1 sm:flex-col sm:flex-nowrap">
           {tabs.map((item) => (
             <button
@@ -207,7 +217,7 @@ export default function SettingsDialog({
               aria-selected={tab === item.id}
               aria-controls="settings-panel"
               tabIndex={tab === item.id ? 0 : -1}
-              className={cx("pop-row settings-nav min-h-9 whitespace-nowrap sm:min-h-10 sm:whitespace-normal", tab === item.id && "on")}
+              className={cx("pop-row settings-nav min-h-9 whitespace-nowrap sm:min-h-10 sm:whitespace-normal", tab === item.id && "on", item.label === "Pintasan" && "keyboard-only")}
               onClick={() => setTab(item.id)}
               onKeyDown={onTabKeyDown}
             >
@@ -220,6 +230,7 @@ export default function SettingsDialog({
             Panduan
           </button>
         )}
+        </div>
       </div>
 
       <div
@@ -229,15 +240,6 @@ export default function SettingsDialog({
         tabIndex={0}
         className="relative min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-6"
       >
-        <button
-          type="button"
-          className="btn btn-icon absolute right-3 top-3"
-          aria-label="Tutup"
-          onClick={onClose}
-        >
-          <IconClose />
-        </button>
-
         <div className="mb-5 pr-9">
           <h2 className="text-xl font-semibold">{activeTab.label}</h2>
           <p className="mt-1 text-sm text-muted">{activeTab.description}</p>
@@ -397,18 +399,20 @@ export default function SettingsDialog({
               <button type="button" className="btn" onClick={onExportJson}>Ekspor SOP ini (JSON)</button>
               {confirmImport ? (
                 <div role="group" aria-label="Konfirmasi impor" className="grid w-full gap-2 rounded border border-danger/40 bg-danger-soft p-3 text-sm">
-                  <p>Impor mengganti isi draf yang sedang dibuka dengan isi berkas JSON. Duplikatkan draf dulu bila isi lama masih diperlukan.</p>
+                  <p>Impor mengganti isi draf yang sedang dibuka dengan isi berkas JSON. Impor tidak bisa diurungkan; ekspor SOP ini dulu bila isi lama masih diperlukan.</p>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" className="btn btn-danger-solid" onClick={() => { setConfirmImport(false); onImportJson(); }}>Ya, pilih berkas…</button>
+                    <button type="button" className="btn btn-danger-solid" onClick={() => { setConfirmImport(false); onImportJson?.(); }}>Ya, pilih berkas…</button>
                     <button type="button" className="btn" onClick={() => setConfirmImport(false)}>Batal</button>
                   </div>
                 </div>
-              ) : (
+              ) : onImportJson ? (
                 <button type="button" className="btn btn-danger" onClick={() => setConfirmImport(true)}>Impor ke draf ini</button>
+              ) : (
+                <p className="self-center text-xs text-muted">Impor hanya tersedia di layar lebih lebar.</p>
               )}
             </div>
             <p className="rounded-lg border border-line bg-surface p-3 text-xs text-muted">
-              Impor mempertahankan nomor dokumen, versi, status, dan persetujuan pada SOP yang sedang dibuka. Untuk menjaga isi draf lama, duplikatkan draf terlebih dahulu.
+              Impor mempertahankan nomor dokumen, versi, status, dan persetujuan pada SOP yang sedang dibuka.
             </p>
           </div>
         )}

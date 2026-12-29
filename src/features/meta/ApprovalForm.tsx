@@ -1,6 +1,5 @@
 "use client";
 
-import { DOC_STATUS_LABEL } from "@/domain/sop";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { accountById, approverCandidates, needsReviewer, reviewerCandidates, type Account, isInactiveAccount } from "@/domain/accounts";
 import type { AuditEntry, AuditKind } from "@/domain/audit";
@@ -23,6 +22,8 @@ export default function ApprovalForm({
   onDecision,
   onWithdraw,
   onCreateVersion,
+  canRevise,
+  revokedReason,
   issues = [],
   onGo,
   onOpenSettings,
@@ -36,6 +37,9 @@ export default function ApprovalForm({
   onDecision: (decision: Decision, reason: string) => void;
   onWithdraw: () => void;
   onCreateVersion: (version: string, description: string, sections?: string) => void;
+  canRevise: boolean;
+  /** alasan pencabutan, bila SOP sudah dicabut */
+  revokedReason?: string;
   /** hasil validate(): dipakai menampilkan bidang wajib yang masih kurang saat pengajuan nonaktif */
   issues?: Issue[];
   onGo?: (issue: Issue) => void;
@@ -124,7 +128,6 @@ export default function ApprovalForm({
   };
   const missing = partitionIssues(issues).publishErrors;
   const stage = sop.status === "draft" ? 0 : sop.status === "review" ? 1 : sop.status === "approved" ? 2 : 3;
-  const statusLabel = DOC_STATUS_LABEL[sop.status];
 
   return (
     <div className="mx-auto grid max-w-[760px] grid-cols-1 content-start gap-8 @min-[900px]:max-w-[1180px] @min-[900px]:grid-cols-2 @min-[900px]:gap-x-10">
@@ -133,7 +136,6 @@ export default function ApprovalForm({
           <h2 className="text-2xl font-semibold">Pengesahan dan revisi</h2>
           <p className="text-sm text-muted">Penugasan pemeriksa, cap persetujuan, riwayat versi, dan distribusi.</p>
         </div>
-        <span className="rounded-full bg-action-soft px-3 py-1 text-sm font-semibold text-action-strong">{statusLabel}</span>
       </header>
 
       {sop.status === "draft" && sop.approval.rejection && (
@@ -250,7 +252,7 @@ export default function ApprovalForm({
           </div>
         )}
         {sop.status !== "draft" && !canReview && !canApprove && (
-          <p className="text-sm text-muted">{sop.status === "published" ? "SOP ini sudah berlaku. Perubahan dilakukan lewat revisi." : sop.status === "obsolete" ? "SOP ini sudah dicabut." : "Isi dokumen terkunci selama proses persetujuan."}{waiting
+          <p className="text-sm text-muted">{sop.status === "published" ? "SOP ini sudah berlaku. Perubahan dilakukan lewat revisi." : sop.status === "obsolete" ? `SOP ini sudah dicabut.${revokedReason ? ` Alasan: ${revokedReason}` : ""}` : "Isi dokumen terkunci selama proses persetujuan."}{waiting
             ? waiting.accountId && isInactiveAccount(waiting.accountId)
               ? ` Akun ${waiting.name} sudah nonaktif. SOP menunggu ${sop.status === "review" ? "Manager departemen yang sama" : "Direktur"} pengganti; setelah admin membuat akunnya, tahap ini diteruskan otomatis.`
               : ` Menunggu keputusan ${waiting.name} (${sop.status === "review" ? "pemeriksa" : "pengesah"}).`
@@ -264,7 +266,7 @@ export default function ApprovalForm({
             <h3 className="text-xl font-semibold">Riwayat revisi</h3>
             <p className="text-sm text-muted">Tercetak di PDF · terisi otomatis saat versi terbit.</p>
           </div>
-          {sop.status === "published" && (
+          {sop.status === "published" && canRevise && (
             <button type="button" className="btn min-h-9 text-sm" onClick={() => setShowRevisionModal(true)}>
               + Mulai revisi
             </button>

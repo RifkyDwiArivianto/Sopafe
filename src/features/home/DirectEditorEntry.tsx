@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { canCreateSop } from "@/domain/accounts";
+import MobileHome from "@/features/home/MobileHome";
+import type { WorkspaceState } from "@/store/workspace";
 import NoSopScreen from "@/features/home/NoSopScreen";
-import { pickStartDoc } from "@/store/access";
+import { pickStartDoc, visibleDocs } from "@/store/access";
 import { dataAccess, SessionExpiredError } from "@/store/dataAccess";
 import { createBlankSopId } from "@/store/persistence";
 import { useSession } from "@/store/useSession";
@@ -19,6 +21,8 @@ export default function DirectEditorEntry() {
   const [attempt, setAttempt] = useState(0);
   const [empty, setEmpty] = useState(false);
 
+  const [phoneList, setPhoneList] = useState<WorkspaceState | null>(null);
+
   useEffect(() => {
     if (!ready || sessionError) return;
     if (!account) {
@@ -29,8 +33,15 @@ export default function DirectEditorEntry() {
     /* id terakhir dipakai hanya bila masih boleh diakses akun ini; kalau tidak: yang menunggu keputusan, lalu yang terbaru */
     Promise.all([dataAccess.lastSopId(account.id), dataAccess.loadWorkspace(account)])
       .then(async ([last, ws]) => {
+        /* HP: mulai dari daftar SOP, bukan langsung membuka satu dokumen */
+        const phone = window.matchMedia("(max-width: 1023.98px)").matches;
+        if (phone && visibleDocs(ws, account).length > 0) {
+          if (!cancelled) setPhoneList(ws);
+          return;
+        }
         const found = pickStartDoc(ws, account, last);
-        if (!found && !canCreateSop(account)) {
+        /* HP hanya untuk membaca: jangan membuat SOP kosong di sana */
+        if (!found && (!canCreateSop(account) || phone)) {
           if (!cancelled) setEmpty(true);
           return;
         }
@@ -53,6 +64,8 @@ export default function DirectEditorEntry() {
     abortPendingGets();
     setAttempt((n) => n + 1);
   };
+
+  if (phoneList && account) return <MobileHome account={account} ws={phoneList} />;
 
   if (empty && account) return <NoSopScreen account={account} />;
 

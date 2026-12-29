@@ -1,10 +1,12 @@
+import { uid } from "@/domain/sop";
+import { logDoc } from "@/store/workspace";
 import { setAccountDirectory, type Account } from "@/domain/accounts";
 import { accessOf, workspaceForAccount } from "@/store/access";
 import { decide, submitForReview, withdraw } from "@/store/docActions";
 import type { WorkspaceState } from "@/store/workspace";
 import { migrateWorkspace } from "@/store/workspaceLogic";
 
-export const APPROVAL_ACTIONS = ["submit", "withdraw", "approve", "reject"] as const;
+export const APPROVAL_ACTIONS = ["submit", "withdraw", "approve", "reject", "revoke"] as const;
 export type ApprovalAction = (typeof APPROVAL_ACTIONS)[number];
 
 export interface ApprovalInput {
@@ -28,6 +30,34 @@ export function runApprovalAction(raw: unknown, actor: Account, accounts: Accoun
   const doc = ws.docs[input.docId];
   const sop = doc?.drafts.find((d) => d.id === doc.activeDraftId)?.sop;
   if (!doc || !sop || !accessOf(doc, actor)) return { ok: false, status: 404, error: "SOP tidak ditemukan." };
+  if (input.action === "revoke") {
+    if (actor.role !== "kepala-divisi" || actor.isAdmin) return { ok: false, status: 422, error: "Hanya Direktur yang dapat mencabut SOP." };
+    const reason = input.reason.trim();
+    if (!reason) return { ok: false, status: 422, error: "Alasan pencabutan wajib diisi." };
+    const current = doc.versions.find((v) => v.sop.status === "published");
+    if (!current) return { ok: false, status: 422, error: "Tidak ada versi berlaku yang bisa dicabut." };
+    const now = new Date().toISOString();
+    /* revisi yang belum terbit dihentikan: draf aktif pindah ke versi yang dicabut, draf revisinya disimpan sebagai "Draf lama" */
+    const drafts = doc.drafts.map((d) => {
+      if (d.sop.status === "published") return { ...d, sop: { ...d.sop, status: "obsolete" as const } };
+      if (d.sop.status !== "review" && d.sop.status !== "approved") return d;
+      return { ...d, sop: { ...d.sop, status: "draft" as const, approval: { ...d.sop.approval, submittedAt: undefined, ownerSignature: undefined, reviewedStamp: undefined, approvedStamp: undefined } } };
+    });
+    let closed = sop.status === "published" ? doc.activeDraftId : drafts.find((d) => d.sop.status === "obsolete" && d.sop.meta.version === current.version)?.id;
+    if (!closed) {
+      closed = uid("dr");
+      drafts.push({ id: closed, name: `Draf ${current.version}`, updatedAt: now, sop: { ...current.sop, status: "obsolete" } });
+    }
+    const next = {
+      ...doc,
+      activeDraftId: closed,
+      updatedAt: now,
+      versions: doc.versions.map((v) => (v === current ? { ...v, label: "Dicabut", note: reason, sop: { ...v.sop, status: "obsolete" as const } } : v)),
+      drafts,
+    };
+    const workspace = logDoc({ ...ws, docs: { ...ws.docs, [doc.id]: next } }, doc.id, actor, "obsolete", `Versi ${current.version} dicabut: ${reason}`, now);
+    return { ok: true, workspace, notice: "SOP dicabut." };
+  }
   const deciding = input.action === "approve" || input.action === "reject";
   if (deciding && (sop.approval.submittedAt ?? null) !== input.seenSubmittedAt) {
     return { ok: false, status: 409, error: "Pengajuan sudah berubah sejak Anda membukanya. Muat ulang halaman lalu periksa lagi." };

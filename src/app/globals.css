@@ -1056,6 +1056,10 @@ textarea.field {
   .pop-row.settings-nav {
     width: auto;
   }
+  /* HP tidak punya keyboard, jadi tab Pintasan tidak perlu. */
+  .pop-row.settings-nav.keyboard-only {
+    display: none;
+  }
 }
 .pop-row:hover {
   background: #eef1f6;
@@ -1468,6 +1472,12 @@ textarea.field {
   width: max-content;
   margin: 0 auto;
 }
+/* HP: rata kiri, agar halaman tegak tidak terdorong ke tengah halaman mendatar yang lebih lebar. */
+@media screen and (max-width: 1023.98px) {
+  .sop-doc {
+    align-items: flex-start;
+  }
+}
 .sop-page {
   position: relative;
   display: flex;
@@ -1483,8 +1493,8 @@ textarea.field {
   box-shadow: 0 0 0 1px var(--color-line), 0 8px 24px rgb(21 24 30 / 10%);
   overflow: hidden;
 }
-.sop-doc[data-wide] > .sop-page:not([data-wide]) {
-  page: sop-portrait;
+.sop-doc[data-wide] > .sop-page[data-wide] {
+  page: sop-landscape;
 }
 .sop-cell {
   box-sizing: border-box;
@@ -1670,4 +1680,46 @@ textarea.autogrow {
 }
 @media (prefers-reduced-motion: reduce) {
   .loading-bar::after { animation: none; width: 100%; opacity: 0.5; }
+}
+
+/* Scrollbar tipis: tanpa panah, latar transparan. Chrome, Edge, dan Safari memakai ::-webkit-scrollbar. */
+@supports selector(::-webkit-scrollbar) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  /* bingkai transparan membuat pegangan terlihat 6px, tetapi area kliknya tetap 10px */
+  ::-webkit-scrollbar-thumb {
+    background: #a3adc2 padding-box;
+    border: 2px solid transparent;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: #7a859c;
+  }
+  /* sidebar gelap: warna mengikuti tema; properti standar dimatikan agar aturan di atas berlaku */
+  .sb-sc {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+  .sb-sc::-webkit-scrollbar-thumb {
+    background-color: var(--sel);
+  }
+}
+/* Firefox hanya mendukung ketebalan dan warna */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #a3adc2 transparent;
+  }
+  .sb-sc {
+    scrollbar-color: var(--sel) transparent;
+  }
+  .sb-cp {
+    scrollbar-width: none;
+  }
 }

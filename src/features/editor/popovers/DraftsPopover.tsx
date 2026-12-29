@@ -1,222 +1,98 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { cx } from "@/lib/files";
-import { formatRelativeDate } from "@/store/workspace";
-import { IconCheck, IconFile, IconLock, IconMore, IconPlus } from "../icons";
-import type { PopoversProps } from "./types";
+import { useState } from "react";
+import { formatRelativeDate, type DocRecord } from "@/store/workspace";
 
-/* ---------- 2. Draft & Version Manager Popover ---------- */
-export default function DraftsPopover({
-  doc,
-  readOnly = false,
-  onSelectDraft,
-  onCreateDraft,
-  onRenameDraft,
-  onDuplicateDraft,
-  onDeleteDraft,
-  onRestoreVersion,
-  onOpenLockDialog,
-}: PopoversProps) {
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [renamingId, setRenamingId] = useState<string | null>(null);
-  const [renameVal, setRenameVal] = useState("");
-  const rnRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (renamingId) {
-      rnRef.current?.focus();
-      rnRef.current?.select();
-    }
-  }, [renamingId]);
-
+/** Riwayat versi: satu versi Berlaku, satu draf kerja, dan versi lama yang hanya bisa dilihat. */
+export default function DraftsPopover({ doc, viewId, canRevise, canRevoke, onRevoke, onView, onBack, onCancelRevision, onSelectDraft, onDeleteDraft, onClose }: {
+  doc: DocRecord | null;
+  /** versi yang sedang dilihat (hanya baca); null = dokumen kerja */
+  viewId: string | null;
+  canRevise: boolean;
+  canRevoke: boolean;
+  onRevoke: (reason: string) => void;
+  onView: (versionId: string) => void;
+  onBack: () => void;
+  onCancelRevision: () => void;
+  onSelectDraft: (draftId: string) => void;
+  onDeleteDraft: (draftId: string) => void;
+  onClose: () => void;
+}) {
+  const [confirm, setConfirm] = useState<string | null>(null);
+  const [reason, setReason] = useState<string | null>(null);
+  const anchor = typeof document !== "undefined" ? Array.from(document.querySelectorAll<HTMLElement>("[data-drafts-trigger]")).find((el) => el.offsetParent)?.getBoundingClientRect() : undefined;
   if (!doc) return null;
-
-  /* muncul tepat di bawah chip draf di topbar */
-  const anchor = typeof document !== "undefined" ? document.querySelector<HTMLElement>("[data-drafts-trigger]")?.getBoundingClientRect() : undefined;
-
-  const commitRename = (draftId: string) => {
-    const trimmed = renameVal.trim();
-    if (trimmed) onRenameDraft(draftId, trimmed);
-    setRenamingId(null);
-  };
+  const current = doc.drafts.find((d) => d.id === doc.activeDraftId);
+  const status = current?.sop.status;
+  const effective = doc.versions.find((v) => v.sop.status === "published");
+  const older = doc.versions.filter((v) => v !== effective);
+  /* draf cadangan dari sebelum aturan "satu draf"; tidak dibuang otomatis */
+  const extras = doc.drafts.filter((d) => d.id !== doc.activeDraftId && d.sop.status === "draft");
+  const revising = status === "draft" && doc.drafts.some((d) => d.sop.status === "published");
 
   return (
     <div
       role="dialog"
-      aria-label="Kelola draf dan versi"
-      className="pop-card"
+      aria-label="Riwayat versi"
+      className="pop-card max-h-[70vh] overflow-y-auto"
       style={{
-        left: anchor
-          ? Math.max(12, Math.min(anchor.left + 306 > window.innerWidth - 12 ? anchor.right - 306 : anchor.left, window.innerWidth - 306 - 12))
-          : 12,
+        left: anchor ? Math.max(12, Math.min(anchor.right - 306, window.innerWidth - 318)) : 12,
         top: anchor ? anchor.bottom + 6 : 96,
         width: 306,
         padding: 8,
       }}
     >
-      <div className="px-3 py-1 text-xs text-muted">Draf</div>
-      <div className="max-h-56 overflow-y-auto">
-        {doc.drafts.map((d) => {
-          const isCur = d.id === doc.activeDraftId;
-          const isExp = expandedId === d.id;
-          const isRen = renamingId === d.id;
-          return (
-            <div key={d.id}>
-              <div className={cx("pop-row min-h-[46px]", isCur && "on")}>
-                <span className={cx("flex", isCur ? "text-ok" : "text-muted")}>
-                  {isCur ? <IconCheck /> : <IconFile />}
-                </span>
-                {isRen ? (
-                  <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                    <input
-                      ref={rnRef}
-                      aria-label="Nama baru"
-                      className="h-7 min-w-0 flex-1 rounded-md border-0 bg-white px-2 text-xs text-ink shadow-[0_0_0_2px_var(--color-action)] outline-none"
-                      value={renameVal}
-                      onChange={(e) => setRenameVal(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          commitRename(d.id);
-                        }
-                        if (e.key === "Escape") setRenamingId(null);
-                      }}
-                    />
-                    <button
-                      type="button"
-                      className="h-7 rounded-md border-0 px-2.5 text-xs font-semibold text-white"
-                      style={{ background: "var(--color-action)" }}
-                      onClick={() => commitRename(d.id)}
-                    >
-                      Simpan
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      className="pop-dn"
-                      disabled={readOnly || isCur}
-                      onClick={() => onSelectDraft(d.id)}
-                    >
-                      <b>{d.sop.status === "published" ? `Versi ${d.sop.meta.version || "1.0"} (berlaku)` : d.name}</b>
-                      <span>{isCur ? (readOnly ? "sedang dibuka" : "sedang disunting") : formatRelativeDate(d.updatedAt)}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="pop-ib2"
-                      aria-label={`Aksi untuk ${d.name}`}
-                      aria-expanded={isExp}
-                      disabled={readOnly}
-                      onClick={() => setExpandedId(isExp ? null : d.id)}
-                    >
-                      <IconMore />
-                    </button>
-                  </>
-                )}
-              </div>
-              {isExp && !isRen && (
-                <div className="flex gap-1.5 pb-1.5 pl-9 pr-2">
-                  <button
-                    type="button"
-                    className="btn min-h-[26px] px-2.5 text-xs"
-                    disabled={readOnly}
-                    onClick={() => {
-                      setRenamingId(d.id);
-                      setRenameVal(d.name);
-                      setExpandedId(null);
-                    }}
-                  >
-                    Ganti nama
-                  </button>
-                  <button
-                    type="button"
-                    className="btn min-h-[26px] px-2.5 text-xs"
-                    disabled={readOnly}
-                    onClick={() => {
-                      onDuplicateDraft(d.id);
-                      setExpandedId(null);
-                    }}
-                  >
-                    Duplikat
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-danger min-h-[26px] px-2.5 text-xs"
-                    disabled={readOnly || isCur || doc.drafts.length < 2}
-                    onClick={() => {
-                      onDeleteDraft(d.id);
-                      setExpandedId(null);
-                    }}
-                  >
-                    Hapus
-                  </button>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="px-3 pb-1 pt-2 text-xs text-muted">Versi tetap</div>
-      <div className="max-h-36 overflow-y-auto">
-        {doc.versions.length === 0 ? (
-          <p className="px-3 py-2 text-xs text-muted">Belum ada versi tetap.</p>
-        ) : (
-          doc.versions.map((v) => {
-            const isExp = expandedId === v.id;
-            return (
-              <div key={v.id}>
-                <div className="pop-row min-h-[46px]">
-                  <span className="flex text-muted"><IconLock /></span>
-                  <div className="pop-dn">
-                    <b>v{v.version}</b>
-                    <span>{v.label} · {formatRelativeDate(v.createdAt)}</span>
-                  </div>
-                  <button
-                    type="button"
-                    className="pop-ib2"
-                    aria-label={`Aksi untuk v${v.version}`}
-                    aria-expanded={isExp}
-                    disabled={readOnly}
-                    onClick={() => setExpandedId(isExp ? null : v.id)}
-                  >
-                    <IconMore />
-                  </button>
-                </div>
-                {isExp && (
-                  <div className="flex gap-1.5 pb-1.5 pl-9 pr-2">
-                    <button
-                      type="button"
-                      className="btn min-h-[26px] px-2.5 text-xs"
-                      disabled={readOnly}
-                      onClick={() => {
-                        onRestoreVersion(v.id);
-                        setExpandedId(null);
-                      }}
-                    >
-                      Pulihkan sebagai draf baru
-                    </button>
-                  </div>
-                )}
-              </div>
-            );
-          })
-        )}
-      </div>
-
-      <p className="pt-2 text-xs text-muted">
-        Versi tetap tidak bisa diubah lagi. Penerbitan dilakukan dari tab Pengesahan dan revisi.
-      </p>
-      <div className="grid grid-cols-2 gap-1.5 pt-2">
-        <button type="button" className="btn min-w-0 px-2 text-xs" title="Salin isi draf ini menjadi draf baru" disabled={readOnly} onClick={onCreateDraft}>
-          <IconPlus /> Salin jadi draf baru
+      {effective && (
+        <button type="button" className={`pop-row min-h-11 text-sm${viewId === effective.id || (!viewId && status === "published") ? " on" : ""}`} onClick={() => onView(effective.id)}>
+          <b>Berlaku v{effective.version}</b> · {!viewId && status === "published" ? "sedang dibuka" : viewId === effective.id ? "sedang dilihat" : "Lihat / cetak"}
         </button>
-        <button type="button" className="btn btn-primary min-w-0 px-2 text-xs" title="Kunci draf ini sebagai versi tetap" disabled={readOnly} onClick={onOpenLockDialog}>
-          Jadikan versi tetap…
+      )}
+      {effective && canRevoke && reason === null && (
+        <button type="button" className="btn btn-danger min-h-9 text-xs" onClick={() => setReason("")}>Cabut SOP…</button>
+      )}
+      {effective && canRevoke && reason !== null && (
+        <div className="grid gap-1.5 py-1">
+          <textarea className="field text-sm" aria-label="Alasan pencabutan" placeholder="Alasan pencabutan (wajib)" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
+          <div className="flex gap-1.5">
+            <button type="button" className="btn btn-danger min-h-9 text-xs" disabled={!reason.trim()} onClick={() => onRevoke(reason.trim())}>Ya, cabut SOP</button>
+            <button type="button" className="btn min-h-9 text-xs" onClick={() => setReason(null)}>Batal</button>
+          </div>
+        </div>
+      )}
+      {current && status !== "published" && status !== "obsolete" && (
+        <button type="button" className={`pop-row min-h-11 text-sm${viewId ? "" : " on"}`} onClick={() => (viewId ? onBack() : onClose())}>
+          <b>{revising ? `Draf revisi v${current.sop.meta.version || "1.0"}` : "Dokumen ini"}</b> · {viewId ? "kembali" : "sedang dibuka"}
         </button>
-      </div>
+      )}
+      {revising && canRevise && (
+        <div className="flex gap-1.5 py-1">
+          <button type="button" className="btn btn-danger min-h-9 text-xs" onClick={() => (confirm === "cancel" ? onCancelRevision() : setConfirm("cancel"))}>
+            {confirm === "cancel" ? "Ya, buang draf revisi" : "Batalkan revisi"}
+          </button>
+          {confirm === "cancel" && <button type="button" className="btn min-h-9 text-xs" onClick={() => setConfirm(null)}>Tidak</button>}
+        </div>
+      )}
+      {older.length > 0 && <div className="px-3 pt-2 text-xs text-muted">Versi sebelumnya</div>}
+      {older.map((v) => (
+        <button key={v.id} type="button" className={`pop-row min-h-11 text-sm${viewId === v.id ? " on" : ""}`} onClick={() => onView(v.id)}>
+          v{v.version} · {v.label === "Dicabut" ? `Dicabut: ${v.note}` : formatRelativeDate(v.createdAt)}
+        </button>
+      ))}
+      {extras.length > 0 && <div className="px-3 pt-2 text-xs text-muted">Draf lama</div>}
+      {extras.map((d) => (
+        <div key={d.id} className="flex items-center gap-1.5">
+          <button type="button" className="pop-row min-h-11 text-sm" disabled={status !== "draft"} onClick={() => onSelectDraft(d.id)}>
+            {d.name}
+          </button>
+          {canRevise && status === "draft" && (
+            <button type="button" className="btn btn-danger min-h-9 text-xs" onClick={() => (confirm === d.id ? onDeleteDraft(d.id) : setConfirm(d.id))}>
+              {confirm === d.id ? "Ya, hapus" : "Hapus"}
+            </button>
+          )}
+        </div>
+      ))}
+      {!effective && older.length === 0 && <p className="px-3 py-2 text-xs text-muted">Versi tersimpan otomatis saat SOP disahkan.</p>}
     </div>
   );
 }
