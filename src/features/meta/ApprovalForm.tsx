@@ -2,13 +2,14 @@
 
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { accountById, approverCandidates, needsReviewer, reviewerCandidates, type Account, isInactiveAccount } from "@/domain/accounts";
-import type { AuditEntry, AuditKind } from "@/domain/audit";
+import type { AuditEntry } from "@/domain/audit";
 import type { Sop } from "@/domain/sop";
 import { IconCheck } from "../editor/icons";
 import { issueTab, issueVerb, partitionIssues, type Issue } from "@/domain/validate";
-import { bumpVersion } from "@/domain/version";
 import { formatDate } from "@/lib/format";
 import { APPROVAL_STAGES } from "@/store/workspace";
+import { HISTORY_LABEL, noteOf } from "./DecisionHistory";
+import RevisionDialog from "./RevisionDialog";
 import { useSopStore } from "@/store/sopStore";
 
 type Decision = "approve" | "reject";
@@ -53,9 +54,6 @@ export default function ApprovalForm({
   const [reason, setReason] = useState("");
   const [distributionUnit, setDistributionUnit] = useState("");
   const [distributionForm, setDistributionForm] = useState<"cetak" | "elektronik">("elektronik");
-  const [revisionDescription, setRevisionDescription] = useState("");
-  const [revisionSections, setRevisionSections] = useState("");
-  const [versionKind, setVersionKind] = useState<"minor" | "major">("minor");
   const [showRevisionModal, setShowRevisionModal] = useState(false);
 
   const reviewer = sop.approval.reviewer;
@@ -116,15 +114,6 @@ export default function ApprovalForm({
     if (!unit) return;
     apply((cur) => ({ ...cur, distribution: [...cur.distribution, { unit, form: distributionForm }] }));
     setDistributionUnit("");
-  };
-  const createVersion = () => {
-    const description = revisionDescription.trim();
-    if (!description) return;
-    const version = bumpVersion(sop.meta.version || "1.0", versionKind);
-    onCreateVersion(version, description, revisionSections.trim());
-    setRevisionDescription("");
-    setRevisionSections("");
-    setShowRevisionModal(false);
   };
   const missing = partitionIssues(issues).publishErrors;
   const stage = sop.status === "draft" ? 0 : sop.status === "review" ? 1 : sop.status === "approved" ? 2 : 3;
@@ -287,43 +276,7 @@ export default function ApprovalForm({
         )}
       </section>
 
-      {showRevisionModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="revision-modal-title"
-          className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4"
-          onClick={(e) => { if (e.target === e.currentTarget) setShowRevisionModal(false); }}
-        >
-          <div className="grid w-full max-w-md gap-4 rounded-xl border border-line bg-surface p-5 shadow-lg">
-            <div>
-              <h3 id="revision-modal-title" className="text-lg font-semibold">Mulai Revisi SOP</h3>
-              <p className="mt-1 text-sm text-muted">
-                Membuat draf revisi baru tanpa mengubah dokumen v{sop.meta.version || "1.0"} yang sedang berlaku. Perubahan tercatat otomatis di Riwayat Revisi setelah terbit.
-              </p>
-            </div>
-            <div className="grid gap-1.5">
-              <label className="label" htmlFor="rev-kind">Jenis revisi</label>
-              <select id="rev-kind" className="field" value={versionKind} onChange={(e) => setVersionKind(e.target.value as "minor" | "major")}>
-                <option value="minor">Revisi Minor (v{sop.meta.version || "1.0"} → v{bumpVersion(sop.meta.version || "1.0", "minor")})</option>
-                <option value="major">Revisi Major (v{sop.meta.version || "1.0"} → v{bumpVersion(sop.meta.version || "1.0", "major")})</option>
-              </select>
-            </div>
-            <div className="grid gap-1.5">
-              <label className="label" htmlFor="rev-desc">Uraian perubahan (wajib)</label>
-              <textarea id="rev-desc" className="field" rows={2} placeholder="Ringkasan perubahan yang akan dilakukan" value={revisionDescription} onChange={(e) => setRevisionDescription(e.target.value)} />
-            </div>
-            <div className="grid gap-1.5">
-              <label className="label" htmlFor="rev-sections">Bagian yang diubah (opsional)</label>
-              <input id="rev-sections" className="field" placeholder="Contoh: Bagian 6.1 dan 7" value={revisionSections} onChange={(e) => setRevisionSections(e.target.value)} />
-            </div>
-            <div className="flex justify-end gap-2">
-              <button type="button" className="btn" onClick={() => setShowRevisionModal(false)}>Batal</button>
-              <button type="button" className="btn btn-primary" disabled={!revisionDescription.trim()} onClick={createVersion}>Buat draf revisi</button>
-            </div>
-          </div>
-        </div>
-      )}
+      {showRevisionModal && <RevisionDialog version={sop.meta.version} onClose={() => setShowRevisionModal(false)} onCreate={onCreateVersion} />}
 
       <section className="grid min-w-0 grid-cols-1 content-start gap-3 border-t border-ink pt-3 @min-[900px]:col-start-2 @min-[900px]:row-start-3">
         <div>
@@ -344,23 +297,10 @@ export default function ApprovalForm({
   );
 }
 
-const HISTORY_LABEL: Partial<Record<AuditKind, string>> = {
-  submitted: "Mengajukan",
-  withdrawn: "Menarik pengajuan",
-  approved: "Menyetujui",
-  rejected: "Menolak",
-  published: "Mengesahkan dan menerbitkan",
-};
-
 /** Keputusan dan pengajuan satu orang pada dokumen ini, terbaru di atas. */
 function historyOf(audit: AuditEntry[], docId: string, accountId: string | undefined): AuditEntry[] {
   if (!accountId) return [];
   return audit.filter((e) => e.docId === docId && e.actorId === accountId && e.kind in HISTORY_LABEL).sort((a, b) => b.at.localeCompare(a.at));
-}
-
-/** Catatan dari field `note`; entri lama hanya menyimpan alasan penolakan di teks. */
-function noteOf(entry: AuditEntry): string {
-  return entry.note ?? (entry.kind === "rejected" ? entry.detail.replace(/^SOP ditolak:\s*/, "") : "");
 }
 
 function PersonRow({ label, labelFor, auto, name, title, control, entries }: {

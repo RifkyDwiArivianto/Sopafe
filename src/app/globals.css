@@ -301,6 +301,21 @@ textarea.field {
     line-height: 22px;
   }
 }
+/* HP: isian seukuran teks di sekitarnya. iPhone dikecualikan karena Safari memperbesar layar saat fokus bila di bawah 16px. */
+@media (max-width: 1023.98px) {
+  .field {
+    font-size: 14px;
+    line-height: 20px;
+  }
+}
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 1023.98px) {
+    .field {
+      font-size: 16px;
+      line-height: 22px;
+    }
+  }
+}
 
 /* ---------- tema & tata letak editor (adaptasi mockup indigo) ---------- */
 .app-root {

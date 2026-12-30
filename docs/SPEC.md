@@ -67,7 +67,7 @@ Departemen bawaan: Kesekretariatan (SEK), Keuangan (KEU), Pelayanan Publik (PLY)
 ### 1.5 Saat SOP sudah dicabut
 
 - Pembaca tingkat departemen dan Direktur melihat versi berlabel **Dicabut**.
-- Banner menampilkan "SOP ini sudah dicabut" beserta alasannya.
+- Status "Dicabut" tampil di bawah judul (lihat 2.1a); alasan pencabutan ada di tab Pengesahan, dan di mode baca HP.
 - Versi lama tetap bisa dilihat dan dicetak.
 - Pemilik, Editor, dan yang dibagikan melihat dokumen berstatus Dicabut, terkunci.
 
@@ -116,6 +116,25 @@ Tolak / Tarik kembali: → Draf
 | Dicabut | `obsolete` | TIDAK BERLAKU |
 
 **"Digantikan" bukan status tersendiri.** Versi lama yang tergantikan diberi nilai `obsolete`, sama dengan Dicabut.
+
+### 2.1a Tempat status tampil (layar ≥ 1024px)
+
+- Di bawah judul: titik warna dan teks status. Kuning = menunggu, hijau = Berlaku, merah = Dicabut.
+- Saat menunggu keputusan, nama yang ditunggu ikut tertulis ("menunggu Anda" bila giliran sendiri).
+- Di editor, klik status membuka tab Pengesahan.
+- Draf tidak memakai baris status; cukup tombol versi "Draf X".
+- Tidak ada banner status dan tidak ada label status di judul halaman Identitas maupun Pengesahan.
+- Tombol versi di bilah atas hanya berisi "Draf X", "Versi X", atau "Melihat · vX".
+
+### 2.1b Mode baca (layar ≥ 1024px)
+
+Berlaku untuk siapa pun yang tidak boleh menyunting: SOP sedang diajukan, Berlaku, Dicabut, atau akunnya hanya punya akses lihat. Yang boleh menyunting draf tetap mendapat editor.
+
+- Sidebar: tab Struktur berisi **Dokumen** dan **Flowchart**; tab Audit dan Komen tetap ada.
+- Kartu **Pengesahan** di kanan: penyusun, pemeriksa, pengesah beserta statusnya; tombol Tolak/Setuju, Tarik kembali pengajuan, atau + Mulai revisi sesuai hak akun.
+- Menolak wajib beralasan; catatan saat menyetujui opsional.
+- **Riwayat keputusan**: semua pengajuan, persetujuan, penolakan, dan pencabutan beserta catatan atau alasannya. Riwayat lama tidak hilang saat SOP diajukan ulang. Yang tampil langsung dua entri terbaru; sisanya lewat **Lihat semua**. Di HP tersedia di bagian atas mode baca.
+- Cetak langsung berjalan tanpa pertanyaan kelengkapan.
 
 ### 2.2 Aksi per status
 
@@ -192,8 +211,9 @@ Tolak / Tarik kembali: → Draf
 
 ### 3.4 Lihat / cetak versi
 
-- Chip versi di bilah atas → "Berlaku vX · Lihat / cetak" atau daftar "Versi sebelumnya".
-- Tampil hanya baca di tab Pratinjau; ada tombol "Kembali ke dokumen".
+- Tombol versi di bilah atas → "Berlaku vX" atau daftar "Versi sebelumnya". Versi yang sedang tampil ditandai.
+- Memilih "Berlaku vX" saat tidak ada draf revisi kembali ke dokumen biasa, bukan salinan hanya baca.
+- Versi lain (termasuk versi Berlaku saat ada draf revisi) tampil hanya baca di tab Pratinjau, dengan strip penuh di bawah bilah atas dan tombol "Kembali ke dokumen". Tombol versi bertuliskan "Melihat · vX".
 - Cetak versi ini tidak meminta konfirmasi kelengkapan.
 - ⚠ Log cetak dan panel Kelengkapan/Tampilan tetap mengacu ke dokumen yang sedang dibuka, bukan versi yang dilihat.
 - "Draf lama" (sisa data lama) bisa dipilih saat Draf, dan dihapus oleh Pemilik.
@@ -256,7 +276,7 @@ Nama instansi/usaha · Unit kerja · Judul SOP · Nomor SOP (otomatis) · Tangga
 
 | Aksi | Syarat |
 |---|---|
-| **Ajukan** | Status Draf, layar ≥ 1024px, akun = penyusun, 0 error, punya tanda tangan, pemeriksa/pengesah valid |
+| **Ajukan** | Status Draf, akun = penyusun, 0 error, punya tanda tangan, pemeriksa/pengesah valid |
 | Ajukan (cek server) | Ditambah: pemeriksa tidak punya izin menyunting SOP itu |
 | **Setuju** | Ditunjuk pada tahap itu, bukan penyusun, bukan admin, punya tanda tangan |
 | **Tolak** | **Alasan wajib**; tanda tangan tidak perlu |
@@ -280,33 +300,42 @@ Nama instansi/usaha · Unit kerja · Judul SOP · Nomor SOP (otomatis) · Tangga
 
 ### 5.1 HP dan tablet potret (< 1024px)
 
-| Bisa | Tidak bisa |
-|---|---|
-| Membaca, pratinjau, cetak/PDF | Menyunting form, judul, langkah, pelaksana, distribusi |
-| **Setuju / Tolak** (ada tombol "Beri keputusan") | **Mengajukan** |
-| Tarik kembali pengajuan | Mengubah pengaturan tampilan dokumen |
-| + Mulai revisi, Batalkan revisi ⚠ | Urungkan/ulangi |
-| Cabut SOP | Panel Audit (juga < 1024px) |
-| Membaca, menulis, dan membalas komentar (tab Komentar) | |
-| Bagikan (menu ⋯) | |
-| Buat SOP dan folder ⚠ (SOP baru tidak bisa diisi di HP) | |
-| Impor JSON ke draf ⚠ | |
-| Ekspor JSON, tanda tangan, pengaturan, kelola akun | |
+Ada dua tampilan, ditentukan oleh hak sunting:
 
-- Setelah masuk, HP membuka halaman Daftar SOP (yang menunggu keputusan di atas), bukan langsung satu dokumen.
-- Keterangan mode baca tampil di Daftar SOP (akun yang bisa membuat SOP) dan pada SOP berstatus Draf.
-- Membuka aplikasi tanpa SOP apa pun sebagai SPV/Manager otomatis membuat SOP kosong, hanya di layar ≥ 1024px. Di bawah itu tampil layar "Belum ada SOP".
-- Pembatasan HP berlaku di antarmuka; server tidak membedakan perangkat.
+| Kondisi | Tampilan |
+|---|---|
+| Draf yang boleh disunting akun ini | **Editor HP** |
+| Selain itu (diajukan, berlaku, dicabut, akses lihat) dan saat melihat versi lama | **Mode baca** |
+
+**Editor HP**
+- Bilah atas: kembali ke Daftar SOP, judul + versi + status simpan, komentar (dengan jumlah), menu ⋯ (Versi, Bagikan, Urungkan, Ulangi, Panduan, Pengaturan).
+- Halaman Identitas tidak menampilkan pratinjau kop.
+- Navigasi bawah: Identitas, Dasar, Prosedur, Sahkan, Cetak, dengan jumlah isian wajib yang kurang. Disembunyikan saat mengetik.
+- Prosedur: daftar kartu langkah atau Flowchart. Satu langkah diubah di lembar layar penuh; pelaksana diatur di lembar terpisah.
+- **Naikkan/Turunkan** hanya menukar dua langkah Proses/Dokumen yang tersambung lurus. Mulai, Selesai, dan cabang tidak ikut.
+- Komentar dibuka sebagai lembar dari bawah; langkah yang berkomentar punya tombol jumlah komentar.
+
+**Mode baca**
+- Bilah atas sama dengan editor HP: kembali, judul + versi + status, komentar, menu ⋯. Tab: Langkah, Flowchart, Dokumen.
+- Membaca, pratinjau, cetak/PDF, komentar, setuju/tolak, tarik kembali pengajuan, bagikan.
+- Pemilik SOP Berlaku bisa **Mulai revisi** dari menu ⋯.
+
+**Hanya di layar ≥ 1024px:** pengaturan tampilan dokumen, impor JSON, template, mengganti nama judul dari bilah atas.
+
+- Setelah masuk, HP membuka Daftar SOP (yang menunggu keputusan di atas). SPV/Manager punya tombol **+ SOP baru**.
+- Panduan tidak muncul otomatis di HP; dibuka lewat menu.
+- Membuka aplikasi tanpa SOP apa pun: di layar ≥ 1024px SPV/Manager langsung mendapat SOP kosong; di HP tampil Daftar SOP kosong dengan tombol **+ SOP baru**.
+- Pembagian tampilan berlaku di antarmuka; server tidak membedakan perangkat.
 
 ### 5.2 Tata letak per lebar
 
 | Lebar | Perilaku |
 |---|---|
 | < 640px | Menu ⋯; tombol Cetak penuh di Pratinjau; tab Pintasan disembunyikan |
-| < 1024px | Mode baca (lihat 5.1) |
+| < 1024px | Editor HP atau mode baca (lihat 5.1) |
 | ≥ 1280px | Dokumen/flowchart tampil di samping form |
 | < 1600px | Sidebar otomatis ciut di Prosedur (bila belum pernah diatur) |
-| Layar sentuh | Tombol dan kolom minimal 44px; teks kolom 16px |
+| Layar sentuh | Tombol dan kolom minimal 44px; teks kolom 16px (HP non-iPhone 14px) |
 
 ---
 
@@ -450,13 +479,11 @@ Ekspor PDF = dialog cetak browser. Tidak ada ekspor Word.
 | 2 | Draf revisi selamat dari pencabutan dan bisa menghidupkan SOP lagi | Diuji |
 | 3 | "Ruang tanda tangan basah" mati = Lembar Pengesahan hilang | Baca kode |
 | 4 | Panduan menyebut buat/ganti nama/duplikat draf, tetapkan versi, dan pulihkan versi; **tidak ada tombolnya** (fungsinya ada di kode) | Baca kode |
-| 5 | Impor JSON tidak diblokir di HP | Baca kode |
-| 6 | Mulai/batalkan revisi dan buat SOP tidak diblokir di HP | Baca kode |
-| 7 | Pesan impor menyuruh Urungkan, padahal tidak bisa | Baca kode |
-| 8 | Batalkan revisi tidak tercatat di Log | Baca kode |
-| 9 | Status "Menunggu pengesahan" tercetak "DISETUJUI" | Baca kode |
-| 10 | Distribusi dokumen Dicabut tertulis "(draf)" | Baca kode |
-| 11 | Log cetak memakai versi dokumen aktif, bukan versi yang dilihat | Baca kode |
+| 5 | Pesan impor menyuruh Urungkan, padahal tidak bisa | Baca kode |
+| 6 | Batalkan revisi tidak tercatat di Log | Baca kode |
+| 7 | Status "Menunggu pengesahan" tercetak "DISETUJUI" | Baca kode |
+| 8 | Distribusi dokumen Dicabut tertulis "(draf)" | Baca kode |
+| 9 | Log cetak memakai versi dokumen aktif, bukan versi yang dilihat | Baca kode |
 
 "Baca kode" berarti belum dicoba di browser.
 

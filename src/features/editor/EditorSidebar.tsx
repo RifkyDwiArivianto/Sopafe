@@ -72,6 +72,8 @@ interface SidebarProps {
   onSideTab: (tab: SideTab) => void;
   workspaceTab: WorkspaceTab;
   onWorkspaceTab: (tab: WorkspaceTab) => void;
+  /** diisi bila akun ini hanya membaca: isi Struktur diganti pilihan tampilan */
+  reading?: { view: "dokumen" | "flowchart"; onView: (view: "dokumen" | "flowchart") => void };
   tabIssues: Record<WorkspaceTab, { n: number; error: boolean }>;
   onWorkspaceTabKey: (e: ReactKeyboardEvent, index: number) => void;
   onOpenSettings: () => void;
@@ -100,6 +102,7 @@ export default function EditorSidebar(props: SidebarProps) {
     onSideTab,
     workspaceTab,
     onWorkspaceTab,
+    reading,
     tabIssues,
     onWorkspaceTabKey,
     onOpenSettings,
@@ -170,7 +173,7 @@ export default function EditorSidebar(props: SidebarProps) {
   const warnCount = useMemo(() => flatItems.filter((x) => x.status === "wr").length, [flatItems]);
   const commentCount = doc?.comments.length ?? 0;
 
-  const badgeCounts: [number, number, number] = [warnCount, 0, commentCount];
+  const badgeCounts: [number, number, number] = [reading ? 0 : warnCount, 0, commentCount];
 
   const renderItem = (it: StructItem) => (
     <button
@@ -343,7 +346,21 @@ export default function EditorSidebar(props: SidebarProps) {
                 role="region"
                 aria-label={`Daftar ${SIDE_TABS[sideTab].label}`}
               >
-                {sideTab === 0 && (
+                {sideTab === 0 && reading && (
+                  <>
+                    <p className="sb-grp">Baca</p>
+                    {([["dokumen", "Dokumen", "Seperti hasil cetak"], ["flowchart", "Flowchart", "Alur per pelaksana"]] as const).map(([v, label, hint]) => (
+                      <button key={v} type="button" className={cx("sb-r sb-nav", reading.view === v && "on")} aria-current={reading.view === v ? "page" : undefined} onClick={() => reading.onView(v)}>
+                        <span className="sb-el">
+                          <span className="sb-nt">{label}</span>
+                          <span className="sb-nh">{hint}</span>
+                        </span>
+                      </button>
+                    ))}
+                  </>
+                )}
+
+                {sideTab === 0 && !reading && (
                   <>
                     <p className="sb-grp">Isi dokumen</p>
                     {flatItems.slice(0, 3).map(renderItem)}

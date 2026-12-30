@@ -17,7 +17,7 @@ Next.js (App Router) · TypeScript · Tailwind · Zustand · Zod · Postgres (Ne
 - Hak akses diperiksa di server (`src/server/workspaceAccess.ts`, `lifecycle.ts`, `approval.ts`), bukan di browser.
 - Komentar per dokumen atau per langkah, bisa dibalas.
 - Flowchart bisa diunduh sebagai PNG berwarna.
-- Di layar di bawah 1024px (HP dan tablet potret): mode baca dengan daftar SOP, komentar, dan setuju/tolak. Menyunting hanya di layar yang lebih lebar.
+- Di layar di bawah 1024px (HP dan tablet potret): draf disunting lewat editor khusus HP; SOP lain terbuka dalam mode baca dengan komentar dan setuju/tolak.
 - Kata sandi hanya diatur oleh admin (buat akun dan atur ulang). Tidak ada ganti kata sandi mandiri, sesuai keputusan proyek.
 
 ## Menjalankan secara lokal

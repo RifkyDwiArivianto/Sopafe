@@ -35,13 +35,12 @@ export default function DirectEditorEntry() {
       .then(async ([last, ws]) => {
         /* HP: mulai dari daftar SOP, bukan langsung membuka satu dokumen */
         const phone = window.matchMedia("(max-width: 1023.98px)").matches;
-        if (phone && visibleDocs(ws, account).length > 0) {
+        if (phone && (visibleDocs(ws, account).length > 0 || canCreateSop(account))) {
           if (!cancelled) setPhoneList(ws);
           return;
         }
         const found = pickStartDoc(ws, account, last);
-        /* HP hanya untuk membaca: jangan membuat SOP kosong di sana */
-        if (!found && (!canCreateSop(account) || phone)) {
+        if (!found && !canCreateSop(account)) {
           if (!cancelled) setEmpty(true);
           return;
         }

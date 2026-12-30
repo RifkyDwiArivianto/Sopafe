@@ -5,14 +5,14 @@ import { DOC_STATUS_LABEL, type Sop } from "@/domain/sop";
 import { cx } from "@/lib/files";
 import FlowchartPanel from "../flowchart/FlowchartPanel";
 import type { CommentEntry } from "@/store/workspace";
-import MobileComments, { EMPTY_DRAFT } from "./MobileComments";
+import MobileCommentSheet from "./MobileCommentSheet";
+import MobileTopBar, { type MenuItem } from "./MobileTopBar";
 
-export type ReaderTab = "langkah" | "flowchart" | "dokumen" | "komentar";
+export type ReaderTab = "langkah" | "flowchart" | "dokumen";
 const TABS: { id: ReaderTab; label: string }[] = [
   { id: "langkah", label: "Langkah" },
   { id: "flowchart", label: "Flowchart" },
   { id: "dokumen", label: "Dokumen" },
-  { id: "komentar", label: "Komentar" },
 ];
 
 interface Props {
@@ -28,8 +28,8 @@ interface Props {
   info: ReactNode;
   tab: ReaderTab;
   onTab: (tab: ReaderTab) => void;
-  /** tombol bilah atas (daftar SOP, menu) */
-  toolbar: ReactNode;
+  versionLabel: string;
+  menu: MenuItem[];
   messages: ReactNode;
   document: ReactNode;
   onDecide: (decision: "approve" | "reject", note: string) => void;
@@ -44,8 +44,7 @@ export default function MobileReader(p: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [decision, setDecision] = useState<"approve" | "reject">("approve");
   const [note, setNote] = useState("");
-  // disimpan di sini agar ketikan tidak hilang saat pindah tab
-  const [draft, setDraft] = useState(EMPTY_DRAFT);
+  const [commentTarget, setCommentTarget] = useState<string | null>(null);
   const approveLabel = p.decide === "approval" ? "Setuju dan terbitkan" : "Setuju dan teruskan";
   const open = (next: "approve" | "reject") => {
     setDecision(next);
@@ -64,19 +63,23 @@ export default function MobileReader(p: Props) {
       <a href="#konten" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:border focus:border-action focus:bg-surface focus:px-3 focus:py-2">
         Lewati ke konten
       </a>
-      <header className="no-print">
-        <div className="flex items-center justify-between gap-2 px-3 py-2">{p.toolbar}</div>
+      <MobileTopBar
+        title={sop.meta.title || "SOP tanpa judul"}
+        subtitle={`${p.versionLabel} · ${DOC_STATUS_LABEL[sop.status]}`}
+        comments={p.comments.length}
+        onComments={() => setCommentTarget("")}
+        menu={p.menu}
+      />
+      <div className="no-print">
         {p.messages}
-        <div className="grid gap-1.5 px-5 pb-4 pt-1">
-          <span className={cx("justify-self-start rounded-full px-2.5 py-0.5 text-xs font-semibold", p.decide ? "bg-decision-soft text-decision" : "bg-head text-ink")}>
-            {p.decide ? "Menunggu keputusan Anda" : DOC_STATUS_LABEL[sop.status]}
-          </span>
-          <h1 className="font-sans text-2xl font-semibold leading-tight">{sop.meta.title || "SOP tanpa judul"}</h1>
+        <div className="grid gap-1.5 px-5 pb-3 pt-3">
+          {p.decide && <span className="justify-self-start rounded-full bg-decision-soft px-2.5 py-0.5 text-xs font-semibold text-decision">Menunggu keputusan Anda</span>}
+          <p className="text-base font-semibold leading-snug">{sop.meta.title || "SOP tanpa judul"}</p>
           <p className="text-xs text-muted">{[sop.meta.number, `v${sop.meta.version || "1.0"}`, sop.meta.unit].filter(Boolean).join(" · ")}</p>
           {p.info}
         </div>
-      </header>
-      <nav aria-label="Cara membaca SOP" className="no-print sticky top-0 z-10 border-b border-line bg-surface px-5">
+      </div>
+      <nav aria-label="Cara membaca SOP" className="no-print sticky top-14 z-10 border-b border-line bg-surface px-5">
         <div role="tablist" aria-label="Cara membaca" className="flex">
           {TABS.map((t) => (
             <button key={t.id} type="button" role="tab" aria-selected={p.tab === t.id} className={cx("min-h-11 flex-1 border-b-[3px] text-sm font-semibold", p.tab === t.id ? "border-action text-action" : "border-transparent text-muted")} tabIndex={p.tab === t.id ? 0 : -1} id={`baca-${t.id}`} aria-controls="konten" onClick={() => p.onTab(t.id)} onKeyDown={(e) => {
@@ -87,7 +90,6 @@ export default function MobileReader(p: Props) {
               document.getElementById(`baca-${next}`)?.focus();
             }}>
               {t.label}
-              {t.id === "komentar" && p.comments.length > 0 && ` ${p.comments.length}`}
             </button>
           ))}
         </div>
@@ -152,13 +154,10 @@ export default function MobileReader(p: Props) {
             {p.document}
           </div>
         )}
-        {p.tab === "komentar" && (
-          <MobileComments comments={p.comments} stepCount={sop.steps.length} draft={draft} onDraft={setDraft} onAdd={p.onAddComment} onReply={p.onReplyComment} />
-        )}
         </div>
       </main>
 
-      {p.tab !== "komentar" && <footer className="no-print sticky bottom-0 z-20 flex gap-2.5 border-t border-line bg-surface px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
+      <footer className="no-print sticky bottom-0 z-20 flex gap-2.5 border-t border-line bg-surface px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
         {p.decide ? (
           p.hasSignature ? (
             <>
@@ -176,13 +175,15 @@ export default function MobileReader(p: Props) {
         ) : (
           <button type="button" className="btn btn-primary min-h-12 flex-1" onClick={p.onPrint}>Cetak / Simpan PDF</button>
         )}
-      </footer>}
+      </footer>
+
+      <MobileCommentSheet target={commentTarget} onClose={() => setCommentTarget(null)} comments={p.comments} stepCount={sop.steps.length} onAdd={p.onAddComment} onReply={p.onReplyComment} />
 
       <dialog ref={dialog} aria-labelledby="judul-keputusan" className="no-print mx-auto mb-0 mt-auto w-full max-w-3xl rounded-t-2xl bg-surface p-5 text-ink backdrop:bg-black/50">
         <div className="grid gap-3">
           <h2 id="judul-keputusan" className="text-xl font-semibold">{decision === "reject" ? "Tolak dan kembalikan ke Draf" : approveLabel}</h2>
           <label htmlFor="catatan-keputusan" className="text-sm font-semibold">{decision === "reject" ? "Alasan penolakan (wajib)" : "Catatan (opsional)"}</label>
-          <textarea id="catatan-keputusan" className="field text-base" rows={4} value={note} onChange={(e) => setNote(e.target.value)} />
+          <textarea id="catatan-keputusan" className="field" rows={4} value={note} onChange={(e) => setNote(e.target.value)} />
           <div className="flex gap-2.5">
             <button type="button" className="btn min-h-12 flex-1" onClick={() => dialog.current?.close()}>Batal</button>
             <button

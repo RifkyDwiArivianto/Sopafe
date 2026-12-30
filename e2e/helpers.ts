@@ -38,6 +38,12 @@ export async function masuk(page: Page, nama = "Laras Wulandari", opsi: { pandua
   await emailField.fill(email);
   await page.getByLabel("Kata sandi").fill(DEMO_PASSWORD);
   await submitButton.click();
+  // HP (< 1024px) berhenti di daftar SOP; layar lebar langsung membuka editor.
+  if ((page.viewportSize()?.width ?? 1280) < 1024) {
+    await expect(submitButton).toBeHidden();
+    await expect(page).toHaveURL((url) => url.pathname === "/");
+    return;
+  }
   await expect(page).toHaveURL(/\/editor\//);
   // Panduan awal adalah dialog modal: scrim-nya menghalangi klik ke sidebar. Tutup, kecuali tes memang menguji panduan.
   if (opsi.panduan !== false) await tutupPanduan(page);

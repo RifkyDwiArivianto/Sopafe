@@ -130,7 +130,7 @@ export default function MetaForm({ sop, ownerName, readOnly = false }: { sop: So
         </fieldset>
       ))}
       </div>
-      <aside data-kop className="h-fit rounded-xl border border-line bg-surface p-5 xl:hidden">
+      <aside data-kop className="h-fit rounded-xl border border-line bg-surface p-5 max-lg:hidden xl:hidden">
         <p className="label">Pratinjau kop</p>
         <div className="mt-3 border border-ink text-xs" aria-label="Pratinjau tabel kop dokumen">
           <div className="grid grid-cols-[52px_1fr_104px]">

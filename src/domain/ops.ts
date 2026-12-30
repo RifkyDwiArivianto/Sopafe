@@ -157,3 +157,36 @@ export function removeStep(sop: Sop, id: string): Sop {
     }));
   return { ...sop, steps };
 }
+
+/**
+ * Pasangan yang boleh ditukar: dua langkah biasa yang berurutan (A hanya menuju B, dan B hanya dituju A).
+ * Percabangan, Mulai, dan Selesai tidak ikut, supaya alur tidak berubah diam-diam.
+ */
+function swappablePair(sop: Sop, id: string, dir: -1 | 1): [number, Step, Step] | null {
+  const i = sop.steps.findIndex((s) => s.id === id);
+  if (i < 0) return null;
+  const at = dir === -1 ? i - 1 : i;
+  const a = sop.steps[at];
+  const b = sop.steps[at + 1];
+  const plain = (s?: Step) => !!s && (s.type === "process" || s.type === "document");
+  if (!a || !b || !plain(a) || !plain(b)) return null;
+  if (a.next.length !== 1 || a.next[0].to !== b.id || b.next.length > 1 || b.next[0]?.to === a.id) return null;
+  if (sop.steps.some((s) => s.id !== a.id && s.next.some((n) => n.to === b.id))) return null;
+  return [at, a, b];
+}
+
+export const canMoveStep = (sop: Sop, id: string, dir: -1 | 1): boolean => swappablePair(sop, id, dir) !== null;
+
+/** Menukar urutan dengan langkah di atas (-1) atau di bawah (1), sekaligus menyambung ulang panahnya. */
+export function moveStep(sop: Sop, id: string, dir: -1 | 1): Sop {
+  const pair = swappablePair(sop, id, dir);
+  if (!pair) return sop;
+  const [at, a, b] = pair;
+  const steps = sop.steps.map((s) => {
+    if (s.id === a.id) return { ...a, next: b.next, layoutOffset: undefined };
+    if (s.id === b.id) return { ...b, next: [{ to: a.id }], layoutOffset: undefined };
+    return { ...s, next: s.next.map((n) => (n.to === a.id ? { ...n, to: b.id } : n)) };
+  });
+  [steps[at], steps[at + 1]] = [steps[at + 1], steps[at]];
+  return { ...sop, steps };
+}

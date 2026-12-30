@@ -9,6 +9,11 @@ test("tanpa sesi, membuka editor diarahkan ke layar masuk", async ({ page }) => 
 
 test("setelah masuk, SOP baru langsung bernomor otomatis, terkunci, dan unitnya terisi dari akun", async ({ page }) => {
   await masuk(page, "Sekar Ayuningtyas");
+  // SOP yang pertama terbuka bisa berupa mode baca, jadi SOP baru dibuat dulu lewat daftar berkas
+  const sebelum = page.url();
+  await page.locator("header button[aria-expanded]").first().click();
+  await page.getByRole("button", { name: /^SOP baru/ }).click();
+  await expect(page).not.toHaveURL(sebelum);
   await bukaTab(page, "Identitas");
   const nomor = page.getByLabel("Nomor SOP");
   await expect(nomor).toHaveValue(/^SOP\/KEU\/\d{3}\/\d{4}$/);

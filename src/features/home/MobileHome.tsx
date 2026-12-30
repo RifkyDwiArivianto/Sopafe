@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { canCreateSop, type Account } from "@/domain/accounts";
 import { DOC_STATUS_LABEL } from "@/domain/sop";
 import { awaitingDecision, publishedSopOf, visibleDocs } from "@/store/access";
+import { createBlankSopId } from "@/store/persistence";
 import { useSession } from "@/store/useSession";
 import type { DocRecord, WorkspaceState } from "@/store/workspace";
 
@@ -12,6 +14,18 @@ import type { DocRecord, WorkspaceState } from "@/store/workspace";
 export default function MobileHome({ account, ws }: { account: Account; ws: WorkspaceState }) {
   const router = useRouter();
   const { logout } = useSession();
+  const [creating, setCreating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const create = async () => {
+    setCreating(true);
+    setError(null);
+    try {
+      router.push(`/editor/${encodeURIComponent(await createBlankSopId())}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "SOP belum bisa dibuat. Coba lagi.");
+      setCreating(false);
+    }
+  };
   const waiting = awaitingDecision(ws, account.id);
   const others = visibleDocs(ws, account)
     .filter((d) => !waiting.some((w) => w.id === d.id))
@@ -47,7 +61,13 @@ export default function MobileHome({ account, ws }: { account: Account; ws: Work
         <h1 className="font-sans text-2xl font-semibold">Daftar SOP</h1>
         <button type="button" className="btn btn-quiet min-h-11" onClick={async () => { await logout(); router.replace("/masuk"); }}>Keluar</button>
       </header>
-      {canCreateSop(account) && <p className="px-5 text-sm text-muted">Di layar ini hanya untuk membaca. Edit lewat komputer.</p>}
+      {canCreateSop(account) && (
+        <div className="px-5 pt-3">
+          <button type="button" className="btn btn-primary min-h-11 w-full" disabled={creating} onClick={create}>{creating ? "Membuat…" : "+ SOP baru"}</button>
+          {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
+        </div>
+      )}
+      {!waiting.length && !others.length && <p className="px-5 pt-5 text-sm text-muted">Belum ada SOP.</p>}
       {section("Menunggu keputusan Anda", waiting, true)}
       {section(waiting.length ? "SOP lainnya" : "Semua SOP", others, false)}
     </main>

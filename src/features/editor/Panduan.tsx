@@ -93,7 +93,7 @@ const BAGIAN: Bagian[] = [
     judul: "Draf dan versi",
     isi: (
       <>
-        <p>Chip versi di bilah atas membuka riwayat versi. Di HP, pilih lewat menu titik tiga.</p>
+        <p>Chip versi di bilah atas membuka riwayat versi. Di HP, pilih lewat menu titik tiga. Di HP dan tablet, draf yang boleh Anda sunting diisi lewat lima bagian di bilah bawah; SOP lain terbuka dalam mode baca. Di komputer juga begitu: bila SOP tidak bisa Anda sunting, yang tampil dokumennya beserta kartu Pengesahan dan riwayat keputusannya.</p>
         <Sub>Versi</Sub>
         <Ul>
           <li>Versi tersimpan otomatis saat SOP disahkan. Versi berlaku dan versi sebelumnya bisa dilihat dan dicetak (hanya baca).</li>

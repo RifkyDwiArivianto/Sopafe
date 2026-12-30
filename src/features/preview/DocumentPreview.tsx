@@ -86,8 +86,10 @@ const BASIS_LABEL: Partial<Record<keyof SopMeta, string>> = {
 /** Skala terkecil yang masih terbaca; di bawah lebar itu kertas digulir ke samping, bukan diperkecil lagi. */
 const MIN_SCALE = 0.5;
 
-export default function DocumentPreview({ sop, onFix, ownerName = "", printedBy = "", syncPage = null, activeField = null }: {
+export default function DocumentPreview({ sop, onFix, ownerName = "", printedBy = "", syncPage = null, activeField = null, reading = false }: {
   sop: Sop; onFix: (field: keyof SopMeta) => void; ownerName?: string; printedBy?: string;
+  /** mode baca: pembaca tidak bisa mengisi, jadi pengingat isian tidak ditampilkan */
+  reading?: boolean;
   /** Halaman kertas yang diikuti saat pengguna mengedit: sampul (Identitas, Pengesahan) atau Dasar SOP. */
   syncPage?: "cover" | "basis" | null;
   /** Bidang formulir yang sedang difokus (id tanpa awalan "meta-"). */
@@ -232,7 +234,7 @@ export default function DocumentPreview({ sop, onFix, ownerName = "", printedBy 
           ? `@page { size: A4 portrait; margin: 0; } @page sop-landscape { size: A4 landscape; margin: 0; }`
           : `@page { size: A4 portrait; margin: 0; }`}
       </style>
-      {hasMissingIdentity && !hintGone && (
+      {hasMissingIdentity && !hintGone && !reading && (
         <p className="no-print flex items-start justify-between gap-3 rounded-lg bg-head px-3 py-2 text-sm text-ink" style={{ maxWidth: widest, margin: "0 auto 12px" }}>
           <span>Penanda bergaris putus adalah pengingat isian dan tidak ikut dicetak.</span>
           <button type="button" className="btn btn-quiet min-h-0 shrink-0 p-0" onClick={dismissHint}>Mengerti</button>
