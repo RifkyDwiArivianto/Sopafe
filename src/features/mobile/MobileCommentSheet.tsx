@@ -6,18 +6,23 @@ import type { CommentEntry } from "@/store/workspace";
 import MobileComments, { EMPTY_DRAFT } from "./MobileComments";
 
 /** Lembar komentar dari bawah. target: null = tertutup, "" = buka tanpa memilih sasaran. */
-export default function MobileCommentSheet({ target, onClose, comments, stepCount, onAdd, onReply }: {
+export default function MobileCommentSheet({ target, onClose, comments, stepCount, onAdd, onReply, onSeen }: {
   target: string | null;
   onClose: () => void;
   comments: CommentEntry[];
   stepCount: number;
   onAdd: (target: string, text: string) => void;
   onReply: (commentId: string, text: string) => void;
+  onSeen: () => void;
 }) {
   // disimpan di sini agar ketikan tidak hilang saat lembar ditutup
   const [draft, setDraft] = useState(EMPTY_DRAFT);
   const dialog = useRef<HTMLDialogElement>(null);
   const open = target !== null;
+
+  useEffect(() => {
+    if (open) onSeen();
+  }, [open, onSeen]);
 
   useEffect(() => {
     const d = dialog.current;

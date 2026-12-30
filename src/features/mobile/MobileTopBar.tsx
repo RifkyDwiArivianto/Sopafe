@@ -25,7 +25,7 @@ export default function MobileTopBar({ title, subtitle, comments, onComments, me
         <h1 className="truncate font-sans text-base font-semibold">{title}</h1>
         <p className="truncate text-xs text-muted">{subtitle}</p>
       </div>
-      <button type="button" className="grid size-11 shrink-0 place-items-center" aria-label={`Komentar (${comments})`} onClick={onComments}>
+      <button type="button" className="grid size-11 shrink-0 place-items-center" aria-label={comments > 0 ? `Komentar (${comments} baru)` : "Komentar"} onClick={onComments}>
         <span className="relative">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden><path d="M4 5h16v11H9l-5 4z" /></svg>
           {comments > 0 && (

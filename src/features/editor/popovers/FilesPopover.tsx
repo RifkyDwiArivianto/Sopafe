@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cx } from "@/lib/files";
-import { DOC_STATUS_LABEL } from "@/domain/sop";
+import StatusBadge from "../../meta/StatusBadge";
 import { accountById } from "@/domain/accounts";
 import { accessOf, filesRootLabel, pendingDecisionBy, visibleRootFolderIds } from "@/store/access";
 import { docStatusOf, formatRelativeDate, type DocRecord } from "@/store/workspace";
@@ -351,9 +351,9 @@ export default function FilesPopover({
                   )}
                   {d.ownerId !== accountId && <span>{d.ownerName}</span>}
                   {pendingDecisionBy(d)?.accountId === accountId ? (
-                    <span className="font-semibold text-action">menunggu Anda</span>
+                    <StatusBadge status="review" label="menunggu Anda" />
                   ) : docStatusOf(d) !== "draft" ? (
-                    <span>{DOC_STATUS_LABEL[docStatusOf(d)]}</span>
+                    <StatusBadge status={docStatusOf(d)} />
                   ) : null}
                   <span>{isCurrent ? "dibuka sekarang" : formatRelativeDate(d.updatedAt)}</span>
                 </span>

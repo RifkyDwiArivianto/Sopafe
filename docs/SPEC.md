@@ -133,7 +133,7 @@ Berlaku untuk siapa pun yang tidak boleh menyunting: SOP sedang diajukan, Berlak
 - Sidebar: tab Struktur berisi **Dokumen** dan **Flowchart**; tab Audit dan Komen tetap ada.
 - Kartu **Pengesahan** di kanan: penyusun, pemeriksa, pengesah beserta statusnya; tombol Tolak/Setuju, Tarik kembali pengajuan, atau + Mulai revisi sesuai hak akun.
 - Menolak wajib beralasan; catatan saat menyetujui opsional.
-- **Riwayat keputusan**: semua pengajuan, persetujuan, penolakan, dan pencabutan beserta catatan atau alasannya. Riwayat lama tidak hilang saat SOP diajukan ulang. Yang tampil langsung dua entri terbaru; sisanya lewat **Lihat semua**. Di HP tersedia di bagian atas mode baca.
+- **Riwayat keputusan**: semua pengajuan, persetujuan, penolakan, dan pencabutan beserta catatan atau alasannya. Riwayat lama tidak hilang saat SOP diajukan ulang. Yang tampil langsung dua entri terbaru; sisanya lewat **Lihat semua**. Di HP, tab **Riwayat** pada mode baca menampilkan alur persetujuan pengajuan terakhir (diajukan, diperiksa, disahkan) beserta catatan atau alasan penolakan, lalu penolakan sebelumnya.
 - Cetak langsung berjalan tanpa pertanyaan kelengkapan.
 
 ### 2.2 Aksi per status
@@ -308,7 +308,7 @@ Ada dua tampilan, ditentukan oleh hak sunting:
 | Selain itu (diajukan, berlaku, dicabut, akses lihat) dan saat melihat versi lama | **Mode baca** |
 
 **Editor HP**
-- Bilah atas: kembali ke Daftar SOP, judul + versi + status simpan, komentar (dengan jumlah), menu ⋯ (Versi, Bagikan, Urungkan, Ulangi, Panduan, Pengaturan).
+- Bilah atas: kembali ke Daftar SOP, judul + versi + status simpan, komentar (dengan jumlah yang belum dibaca), menu ⋯ (Versi, Bagikan, Urungkan, Ulangi, Panduan, Pengaturan).
 - Halaman Identitas tidak menampilkan pratinjau kop.
 - Navigasi bawah: Identitas, Dasar, Prosedur, Sahkan, Cetak, dengan jumlah isian wajib yang kurang. Disembunyikan saat mengetik.
 - Prosedur: daftar kartu langkah atau Flowchart. Satu langkah diubah di lembar layar penuh; pelaksana diatur di lembar terpisah.
@@ -316,13 +316,13 @@ Ada dua tampilan, ditentukan oleh hak sunting:
 - Komentar dibuka sebagai lembar dari bawah; langkah yang berkomentar punya tombol jumlah komentar.
 
 **Mode baca**
-- Bilah atas sama dengan editor HP: kembali, judul + versi + status, komentar, menu ⋯. Tab: Langkah, Flowchart, Dokumen.
+- Bilah atas: kembali, judul + versi + status (dengan titik warna), komentar, menu ⋯. Tab berada langsung di bawahnya; hanya penanda versi lama yang tampil di atas tab. Tab: Langkah, Flowchart, Dokumen, Riwayat.
 - Membaca, pratinjau, cetak/PDF, komentar, setuju/tolak, tarik kembali pengajuan, bagikan.
 - Pemilik SOP Berlaku bisa **Mulai revisi** dari menu ⋯.
 
 **Hanya di layar ≥ 1024px:** pengaturan tampilan dokumen, impor JSON, template, mengganti nama judul dari bilah atas.
 
-- Setelah masuk, HP membuka Daftar SOP (yang menunggu keputusan di atas). SPV/Manager punya tombol **+ SOP baru**.
+- Setelah masuk, HP membuka Daftar SOP (yang menunggu keputusan di atas), dengan folder dan pencarian judul/nomor. Bila hanya ada satu folder departemen, isinya langsung tampil. SPV/Manager punya tombol mengambang **+ SOP baru** di kanan bawah. Keluar lewat ikon di kanan atas, dengan konfirmasi.
 - Panduan tidak muncul otomatis di HP; dibuka lewat menu.
 - Membuka aplikasi tanpa SOP apa pun: di layar ≥ 1024px SPV/Manager langsung mendapat SOP kosong; di HP tampil Daftar SOP kosong dengan tombol **+ SOP baru**.
 - Pembagian tampilan berlaku di antarmuka; server tidak membedakan perangkat.
@@ -419,7 +419,8 @@ Ekspor PDF = dialog cetak browser. Tidak ada ekspor Word.
 - Pola `SOP/{unit}/{seq}/{year}`, urutan 3 digit per unit per tahun.
 - Nomor tidak dipakai ulang dan tidak bisa diubah.
 - Server pemberi keputusan akhir; bila bentrok, diberi nomor baru.
-- Folder hanya bisa dibuat, tidak bisa diubah atau dihapus. Nama unik per induk.
+- Folder hanya bisa dibuat, tidak bisa diubah atau dihapus. Angka/titik notifikasi hanya untuk komentar dan balasan orang lain yang belum dibaca akun itu; hilang setelah komentar dibuka (tersimpan di database).
+- **Warna status:** Draf abu-abu, Menunggu kuning, Berlaku hijau, Dicabut merah (daftar HP, mode baca HP, panel Berkas). Nama unik per induk.
 - **SOP tidak bisa dihapus oleh siapa pun.**
 
 ### 7.3 Navigasi

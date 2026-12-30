@@ -62,6 +62,9 @@ const STATUS_LABEL: Record<StatusKind, string> = {
 
 
 interface SidebarProps {
+  /** komentar orang lain yang belum dibaca */
+  unread: number;
+  onSeen: () => void;
   sop: Sop;
   issues: Issue[];
   doc: DocRecord | null;
@@ -115,6 +118,8 @@ export default function EditorSidebar(props: SidebarProps) {
     userName,
     userUnit,
     auditLog,
+    unread,
+    onSeen,
   } = props;
 
   const [composing, setComposing] = useState(false);
@@ -171,7 +176,11 @@ export default function EditorSidebar(props: SidebarProps) {
   }, [sop, issues, onWorkspaceTab, onJumpDoc]);
 
   const warnCount = useMemo(() => flatItems.filter((x) => x.status === "wr").length, [flatItems]);
-  const commentCount = doc?.comments.length ?? 0;
+  const commentCount = unread;
+  const commentsOpen = sideTab === 2 && !collapsed;
+  useEffect(() => {
+    if (commentsOpen) onSeen();
+  }, [commentsOpen, onSeen]);
 
   const badgeCounts: [number, number, number] = [reading ? 0 : warnCount, 0, commentCount];
 
@@ -327,7 +336,7 @@ export default function EditorSidebar(props: SidebarProps) {
                     aria-selected={active}
                     className={cx("sb-p", active && "on")}
                     onClick={() => onSideTab(t.id)}
-                    title={badge > 0 && t.id === 0 ? `${t.label}: ${badge} halaman perlu diisi` : badge > 0 && t.id === 2 ? `${t.label}: ${badge} komentar` : t.label}
+                    title={badge > 0 && t.id === 0 ? `${t.label}: ${badge} halaman perlu diisi` : badge > 0 && t.id === 2 ? `${t.label}: ${badge} komentar baru` : t.label}
                     aria-label={`${t.label}${badge ? ` (${badge})` : ""}`}
                   >
                     <span>{t.label}</span>

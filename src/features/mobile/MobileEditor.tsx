@@ -27,6 +27,8 @@ interface Props {
   badges: Record<WorkspaceTab, { n: number; error: boolean }>;
   issues: Issue[];
   comments: CommentEntry[];
+  unread: number;
+  onSeen: () => void;
   onAddComment: (target: string, text: string) => void;
   onReplyComment: (commentId: string, text: string) => void;
   /** null = panel komentar tertutup; selain itu sasaran komentar yang dipilih */
@@ -54,7 +56,7 @@ export default function MobileEditor(p: Props) {
       <MobileTopBar
         title={p.sop.meta.title || "SOP tanpa judul"}
         subtitle={<><span>{p.draftLabel}</span> · <span role="status" data-save-status={p.saveStatus}>{saved}</span></>}
-        comments={p.comments.length}
+        comments={p.unread}
         onComments={() => p.onCommentTarget("")}
         menu={p.menu}
       />
@@ -82,7 +84,7 @@ export default function MobileEditor(p: Props) {
         </nav>
       )}
 
-      <MobileCommentSheet target={p.commentTarget} onClose={() => p.onCommentTarget(null)} comments={p.comments} stepCount={p.sop.steps.length} onAdd={p.onAddComment} onReply={p.onReplyComment} />
+      <MobileCommentSheet target={p.commentTarget} onClose={() => p.onCommentTarget(null)} comments={p.comments} stepCount={p.sop.steps.length} onAdd={p.onAddComment} onReply={p.onReplyComment} onSeen={p.onSeen} />
     </div>
   );
 }

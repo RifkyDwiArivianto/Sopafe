@@ -1,23 +1,30 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
+import type { AuditEntry } from "@/domain/audit";
 import { DOC_STATUS_LABEL, type Sop } from "@/domain/sop";
+import ApprovalFlow from "../meta/ApprovalFlow";
+import { STATUS_DOT } from "../meta/StatusBadge";
 import { cx } from "@/lib/files";
 import FlowchartPanel from "../flowchart/FlowchartPanel";
 import type { CommentEntry } from "@/store/workspace";
 import MobileCommentSheet from "./MobileCommentSheet";
 import MobileTopBar, { type MenuItem } from "./MobileTopBar";
 
-export type ReaderTab = "langkah" | "flowchart" | "dokumen";
+export type ReaderTab = "langkah" | "flowchart" | "dokumen" | "riwayat";
 const TABS: { id: ReaderTab; label: string }[] = [
   { id: "langkah", label: "Langkah" },
   { id: "flowchart", label: "Flowchart" },
   { id: "dokumen", label: "Dokumen" },
+  { id: "riwayat", label: "Riwayat" },
 ];
 
 interface Props {
   sop: Sop;
   comments: CommentEntry[];
+  unread: number;
+  onSeen: () => void;
+  audit: AuditEntry[];
   onAddComment: (target: string, text: string) => void;
   onReplyComment: (commentId: string, text: string) => void;
   /** judul status; berbeda bila akun ini yang ditunggu */
@@ -65,19 +72,14 @@ export default function MobileReader(p: Props) {
       </a>
       <MobileTopBar
         title={sop.meta.title || "SOP tanpa judul"}
-        subtitle={`${p.versionLabel} · ${DOC_STATUS_LABEL[sop.status]}`}
-        comments={p.comments.length}
+        subtitle={<><span aria-hidden className={cx("mr-1.5 inline-block size-2 rounded-full", STATUS_DOT[sop.status])} />{p.versionLabel} · {DOC_STATUS_LABEL[sop.status]}</>}
+        comments={p.unread}
         onComments={() => setCommentTarget("")}
         menu={p.menu}
       />
       <div className="no-print">
         {p.messages}
-        <div className="grid gap-1.5 px-5 pb-3 pt-3">
-          {p.decide && <span className="justify-self-start rounded-full bg-decision-soft px-2.5 py-0.5 text-xs font-semibold text-decision">Menunggu keputusan Anda</span>}
-          <p className="text-base font-semibold leading-snug">{sop.meta.title || "SOP tanpa judul"}</p>
-          <p className="text-xs text-muted">{[sop.meta.number, `v${sop.meta.version || "1.0"}`, sop.meta.unit].filter(Boolean).join(" · ")}</p>
-          {p.info}
-        </div>
+        {p.info && <div className="px-5 pt-3">{p.info}</div>}
       </div>
       <nav aria-label="Cara membaca SOP" className="no-print sticky top-14 z-10 border-b border-line bg-surface px-5">
         <div role="tablist" aria-label="Cara membaca" className="flex">
@@ -144,6 +146,11 @@ export default function MobileReader(p: Props) {
             <FlowchartPanel sop={sop} selectedId={null} onSelect={() => undefined} />
           </div>
         )}
+        {p.tab === "riwayat" && (
+          <div className="no-print px-5 py-4">
+            <ApprovalFlow sop={sop} audit={p.audit} />
+          </div>
+        )}
         {p.tab === "dokumen" && (
           <div className="p-4 print:p-0">
             {(p.decide || p.canWithdraw) && (
@@ -177,7 +184,7 @@ export default function MobileReader(p: Props) {
         )}
       </footer>
 
-      <MobileCommentSheet target={commentTarget} onClose={() => setCommentTarget(null)} comments={p.comments} stepCount={sop.steps.length} onAdd={p.onAddComment} onReply={p.onReplyComment} />
+      <MobileCommentSheet target={commentTarget} onClose={() => setCommentTarget(null)} comments={p.comments} stepCount={sop.steps.length} onAdd={p.onAddComment} onReply={p.onReplyComment} onSeen={p.onSeen} />
 
       <dialog ref={dialog} aria-labelledby="judul-keputusan" className="no-print mx-auto mb-0 mt-auto w-full max-w-3xl rounded-t-2xl bg-surface p-5 text-ink backdrop:bg-black/50">
         <div className="grid gap-3">

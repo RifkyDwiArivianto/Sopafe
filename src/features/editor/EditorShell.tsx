@@ -1,5 +1,6 @@
 "use client";
 
+import { useCommentRead } from "@/store/useCommentRead";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -29,7 +30,6 @@ import { ToastHost } from "./toast";
 import { useDocHandlers, type Notice } from "./useDocHandlers";
 import MobileReader, { type ReaderTab } from "../mobile/MobileReader";
 import ApprovalCard from "../reader/ApprovalCard";
-import DecisionHistory from "../meta/DecisionHistory";
 import RevisionDialog from "../meta/RevisionDialog";
 import MobileEditor from "../mobile/MobileEditor";
 import MobileSteps from "../mobile/MobileSteps";
@@ -79,6 +79,7 @@ export default function EditorShell({ id }: { id: string }) {
   const filesBtnRef = useRef<HTMLButtonElement>(null);
 
   const docRecord: DocRecord | null = workspace.docs[id] ?? null;
+  const commentRead = useCommentRead(id, docRecord?.comments ?? [], account?.name ?? "");
   const viewed = docRecord?.versions.find((v) => v.id === viewId);
   const viewedSopRef = useRef(viewed?.sop);
   viewedSopRef.current = viewed?.sop;
@@ -475,6 +476,8 @@ export default function EditorShell({ id }: { id: string }) {
           badges={tabIssues}
           issues={issues}
           comments={list}
+          unread={commentRead.unread}
+          onSeen={commentRead.markSeen}
           onAddComment={handlers.addComment}
           onReplyComment={handlers.replyComment}
           commentTarget={commentTarget}
@@ -547,14 +550,15 @@ export default function EditorShell({ id }: { id: string }) {
   }
 
   if (isPhone) {
-    const revoked = docRecord?.versions.find((v) => v.label === "Dicabut")?.note;
-    const rejection = sop.status === "draft" ? sop.approval.rejection : undefined;
     const shown = viewed?.sop ?? sop;
     return (
       <div className="app-root min-h-screen">
         <MobileReader
           sop={shown}
           comments={docRecord?.comments ?? []}
+          unread={commentRead.unread}
+          onSeen={commentRead.markSeen}
+          audit={workspace.audit.filter((e) => e.docId === id)}
           onAddComment={handlers.addComment}
           onReplyComment={handlers.replyComment}
           decide={!viewed && isDecider && pending ? pending.stage : null}
@@ -576,19 +580,7 @@ export default function EditorShell({ id }: { id: string }) {
                 Versi v{viewed.version} (hanya baca).
                 <button type="button" className="btn min-h-11 text-sm" onClick={() => setViewId(null)}>Kembali ke dokumen</button>
               </p>
-            ) : (
-              <>
-                {pending && !isDecider && <p className="text-sm">Menunggu {pending.name}.</p>}
-                {isDecider && <p className="text-sm">Diajukan oleh {sop.approval.owner?.name}.</p>}
-                {sop.status === "obsolete" && revoked && <p className="text-sm">Alasan pencabutan: {revoked}</p>}
-                {rejection && <p className="text-sm text-danger">Ditolak {rejection.name}: {rejection.reason}</p>}
-                {sop.status === "draft" && <p className="text-sm text-muted">Anda hanya punya akses lihat untuk SOP ini.</p>}
-                <details className="text-sm">
-                  <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Riwayat keputusan</summary>
-                  <DecisionHistory audit={workspace.audit.filter((e) => e.docId === id)} />
-                </details>
-              </>
-            )
+            ) : null
           }
           messages={
             notice && (
@@ -626,6 +618,8 @@ export default function EditorShell({ id }: { id: string }) {
       </a>
 
       <EditorSidebar
+        unread={commentRead.unread}
+        onSeen={commentRead.markSeen}
         sop={sop}
         issues={issues}
         doc={docRecord}

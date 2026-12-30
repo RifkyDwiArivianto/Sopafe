@@ -44,6 +44,7 @@ export const TABLES = [
         user_id VARCHAR(64) PRIMARY KEY,
         preferences_json TEXT NOT NULL,
         last_sop_id VARCHAR(100) NULL,
+        seen_json TEXT NULL,
         CONSTRAINT fk_user_preferences_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
       )`,
   },
@@ -60,6 +61,7 @@ export const TABLES = [
 
 /** Kolom yang ditambahkan setelah tabelnya pertama kali dirilis: untuk database lama yang belum punya. */
 export const COLUMNS = [
+  { table: "user_preferences", column: "seen_json", ddl: "TEXT NULL" },
   { table: "workspace_state", column: "revision", ddl: "INT NOT NULL DEFAULT 1" },
   { table: "users", column: "signature", ddl: "TEXT NULL" },
   { table: "users", column: "session_version", ddl: "INT NOT NULL DEFAULT 0" },
