@@ -4,21 +4,21 @@
 
 **SOP • FLOW • EDITOR**
 
-Aplikasi web untuk menyusun SOP langkah demi langkah. Dari satu data SOP, aplikasi menghasilkan flowchart swimlane dan dokumen A4 siap cetak/PDF, lengkap dengan alur persetujuan bertingkat.
+Aplikasi web untuk menyusun SOP langkah demi langkah. Dari satu data SOP, aplikasi menghasilkan flowchart swimlane otomatis dan dokumen A4 siap cetak/PDF, lengkap dengan alur persetujuan bertingkat.
 
-Next.js (App Router) · TypeScript · Tailwind · Zustand · Zod · Postgres (Neon) · Vitest · Playwright
+**[Live Demo](https://sopafe.vercel.app)** · Next.js (App Router) · TypeScript · Tailwind · Zustand · Zod · Postgres (Neon) · Vitest · Playwright
+
+<p align="center">
+  <img src="docs/img/web-sampul.jpg" alt="Pratinjau Sopafe Editor" width="100%">
+</p>
 
 ## Fitur
-- Editor langkah dengan pelaksana, keputusan Ya/Tidak, dan waktu per langkah; flowchart swimlane ikut berubah saat langkah diubah.
-- Dokumen A4 dengan kop, daftar isi langkah, dan lembar pengesahan; **export lewat PDF** (cetak dari browser).
-- Login dan akun di database. Peran: Staf (SPV) → Manager → Direktur; admin hanya mengelola sistem dan membaca.
-- Persetujuan bertingkat dengan tanda tangan digambar, versi terbit, dan riwayat audit.
-- Berbagi akses (lihat/sunting), pemeriksa kelengkapan, penomoran SOP otomatis, dan template sektor.
-- Hak akses diperiksa di server (`src/server/workspaceAccess.ts`, `lifecycle.ts`, `approval.ts`), bukan di browser.
-- Komentar per dokumen atau per langkah, bisa dibalas.
-- Flowchart bisa diunduh sebagai PNG berwarna.
-- Di layar di bawah 1024px (HP dan tablet potret): draf disunting lewat editor khusus HP; SOP lain terbuka dalam mode baca dengan komentar dan setuju/tolak.
-- Kata sandi hanya diatur oleh admin (buat akun dan atur ulang). Tidak ada ganti kata sandi mandiri, sesuai keputusan proyek.
+- **Editor & Flowchart Otomatis:** Tulis langkah kerja lengkap dengan pelaksana, keputusan Ya/Tidak, dan waktu per langkah; flowchart swimlane ikut berubah otomatis dan bisa diunduh sebagai PNG berwarna.
+- **Ekspor Dokumen A4 / PDF:** Menghasilkan dokumen A4 lengkap dengan kop, identitas, uraian prosedur, diagram alir, dan lembar pengesahan yang siap dicetak dari browser.
+- **Persetujuan Bertingkat & Audit:** Mendukung peran Staf (SPV) → Manager → Direktur (serta admin untuk kelola sistem/baca), lengkap dengan tanda tangan digambar, versi terbit, dan riwayat audit.
+- **Kolaborasi & Kendali Akses:** Berbagi akses (lihat/sunting), komentar per dokumen atau per langkah yang bisa dibalas, pemeriksa kelengkapan, penomoran SOP otomatis, dan template sektor.
+- **Validasi Hak Akses di Server:** Pemeriksaan hak akses dilakukan di sisi server (`src/server/workspaceAccess.ts`, `lifecycle.ts`, `approval.ts`), bukan di browser.
+- **Responsif di HP & Tablet:** Di layar di bawah 1024px, draf disunting lewat editor khusus HP; SOP lain terbuka dalam mode baca dengan komentar dan tombol setuju/tolak.
 
 ## Menjalankan secara lokal
 Butuh Node.js 20+ dan database Postgres (Neon atau lokal).
@@ -42,9 +42,11 @@ Untuk demo publik: tambahkan Environment Variable `NEXT_PUBLIC_DEMO=1` (perlu de
 Catatan: Vercel membatasi ukuran request/response fungsi 4,5 MB, sementara seluruh workspace dikirim sekali simpan (lihat Batasan).
 
 ## Pemeriksaan
-    npm run check        # typecheck + lint + tes unit
-    npm run build
-    npm run e2e          # Playwright, butuh database + Chromium (atau CHROMIUM_PATH)
+```bash
+npm run check        # typecheck + lint + tes unit
+npm run build
+npm run e2e          # Playwright, butuh database + Chromium (atau CHROMIUM_PATH)
+```
 
 CI GitHub (`.github/workflows/ci.yml`) menjalankan typecheck, lint, tes unit, dan build pada tiap push.
 
@@ -61,14 +63,15 @@ CI GitHub (`.github/workflows/ci.yml`) menjalankan typecheck, lint, tes unit, da
 - `docs/uji-pengguna.md` — skrip uji dengan pengguna nyata
 - `docs/SPEC.md` — perilaku aplikasi saat ini (peran, status, batasan per perangkat)
 
-## Batasan yang diketahui
+## Batasan yang diketahui & catatan keputusan
+- Kata sandi hanya diatur oleh admin (buat akun dan atur ulang). Tidak ada fitur ganti kata sandi mandiri sesuai keputusan desain proyek.
 - Seluruh data workspace disimpan sebagai satu baris JSON dengan satu nomor revisi; belum diuji untuk banyak pengguna bersamaan.
 - Di Vercel, penyimpanan akan gagal bila seluruh workspace melewati 4,5 MB.
 - Ambang kemiripan deteksi tumpang tindih belum dikalibrasi dengan data nyata.
 - Belum ada hasil uji dengan pengguna nyata.
 
 ## Disclaimer
-Proyek ini dibuat untuk tujuan belajar. Kode dan dokumentasinya dikembangkan dengan bantuan alat AI (Claude). Kebutuhan, keputusan desain, dan pengujian ditentukan oleh pemilik repositori. Mungkin masih ada bug; jangan dipakai untuk data penting tanpa ditinjau dan diuji lebih dulu.
+Proyek ini adalah proyek pribadi / portofolio. Kode dan dokumentasinya dikembangkan dengan bantuan alat AI (Claude), sementara kebutuhan sistem, arsitektur, keputusan desain, dan pengujian ditentukan oleh pemilik repositori. Mungkin masih ada bug; jangan dipakai untuk data penting tanpa ditinjau dan diuji lebih dulu.
 
 ## Lisensi
 MIT, lihat `LICENSE`.
