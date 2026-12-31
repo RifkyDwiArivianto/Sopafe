@@ -26,13 +26,11 @@ describe("resolveView", () => {
 });
 
 describe("docInfo", () => {
-  it("orientasi otomatis: potret untuk 1-2 pelaksana, lanskap untuk 3 atau lebih", () => {
+  it("orientasi selalu otomatis: potret untuk 1-2 pelaksana, lanskap untuk 3 atau lebih", () => {
     expect(docInfo(withActors(2)).orient).toBe("portrait");
     expect(docInfo(withActors(3)).orient).toBe("landscape");
-  });
-  it("orientasi manual menimpa otomatis", () => {
-    expect(docInfo(withActors(5, { orientation: "portrait" })).orient).toBe("portrait");
-    expect(docInfo(withActors(1, { orientation: "landscape" })).orient).toBe("landscape");
+    expect(docInfo(withActors(5, { orientation: "portrait" })).orient).toBe("landscape");
+    expect(docInfo(withActors(1, { orientation: "landscape" })).orient).toBe("portrait");
   });
   it("potret dengan kolom Mutu baku membatasi huruf maksimal 10 pt", () => {
     const i = docInfo(withActors(2, { fontPt: 12 }));
@@ -58,8 +56,8 @@ describe("docInfo", () => {
     expect(docInfo(withActors(2)).cols.note).toBe(0);
     expect(docInfo(withNote(2)).cols.note).toBeGreaterThan(0);
   });
-  it("potret dengan banyak pelaksana ditandai sempit atau meluber", () => {
-    const i = docInfo(withActors(8, { orientation: "portrait" }));
+  it("sangat banyak pelaksana tetap ditandai sempit atau meluber walau lanskap", () => {
+    const i = docInfo(withActors(12));
     expect(i.narrow).toBe(true);
   });
 });

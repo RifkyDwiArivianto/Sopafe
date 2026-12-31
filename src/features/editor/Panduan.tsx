@@ -112,7 +112,7 @@ const BAGIAN: Bagian[] = [
         <p>Pratinjau menampilkan dokumen A4 apa adanya: sampul beridentitas, bagian bernomor, lalu uraian prosedur dengan flowchart.</p>
         <Sub>Pengaturan dokumen (panel kanan)</Sub>
         <Ul>
-          <li>Orientasi kertas, ukuran huruf, dan kerapatan baris.</li>
+          <li>Ukuran huruf dan kerapatan baris. Orientasi kertas diatur otomatis (potret untuk 1–2 pelaksana, lanskap untuk 3 atau lebih).</li>
           <li>Tampilkan atau sembunyikan tabel identitas, kolom Keterangan, dan baris opsional yang kosong. Kop, Mutu baku, dan kepala halaman wajib sehingga tidak bisa dimatikan.</li>
           <li>Ruang tanda tangan basah. Bila dimatikan, lembar pengesahan dan cap digital tetap tercetak.</li>
         </Ul>

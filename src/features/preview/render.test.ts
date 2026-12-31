@@ -72,7 +72,8 @@ describe("render panel kanan", () => {
   });
   it("tab Tampilan memuat semua kelompok pengaturan", () => {
     const html = rail("tampilan");
-    for (const t of ["Orientasi kertas", "Jenis huruf", "Ukuran huruf isi tabel", "Kerapatan baris", "Elemen dokumen", "Kembalikan ke standar"]) expect(html).toContain(t);
+    for (const t of ["Jenis huruf", "Ukuran huruf isi tabel", "Kerapatan baris", "Elemen dokumen", "Kembalikan ke standar"]) expect(html).toContain(t);
+    expect(html).not.toContain("Orientasi kertas");
   });
 });
 

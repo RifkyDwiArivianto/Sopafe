@@ -1,6 +1,6 @@
 "use client";
 
-import { DENSITY, FONTS, MAX_PT, MIN_PT, type DocFont, type DocInfo, type Density, type Orientation } from "@/domain/docView";
+import { DENSITY, FONTS, MAX_PT, MIN_PT, type DocFont, type DocInfo, type Density } from "@/domain/docView";
 import type { SopView } from "@/domain/sop";
 import { issueVerb, REQUIRED_META, type Issue } from "@/domain/validate";
 import { cx } from "@/lib/files";
@@ -32,8 +32,6 @@ const WHERE: Partial<Record<string, string>> = {
   number: "Tampil di tabel identitas",
   createdAt: "Tampil di tabel identitas",
 };
-
-const ORIENT_LABEL: Record<"portrait" | "landscape", string> = { portrait: "potret", landscape: "lanskap" };
 
 function Seg<T extends string>({ label, value, options, onChange, disabled = false }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void; disabled?: boolean }) {
   return (
@@ -116,28 +114,13 @@ function Kelengkapan({ issues, confirming, onGo, onPrintAnyway, onDismiss }: Pic
   );
 }
 
-function Tampilan({ info, actorCount, onView, onReset, readOnly }: Pick<Props, "info" | "actorCount" | "onView" | "onReset" | "readOnly">) {
-  const { view, orient, pt, maxPt } = info;
+function Tampilan({ info, onView, onReset, readOnly }: Pick<Props, "info" | "actorCount" | "onView" | "onReset" | "readOnly">) {
+  const { view, pt, maxPt } = info;
   const { show } = view;
   const setShow = (patch: NonNullable<SopView["show"]>) => onView({ show: patch });
 
-  let orientNote: string;
-  if (view.orientation === "auto") {
-    orientNote = `Otomatis: potret untuk 1 sampai 2 pelaksana, lanskap untuk 3 atau lebih. SOP ini punya ${actorCount} pelaksana, jadi memakai ${ORIENT_LABEL[orient]}.`;
-  } else if (info.narrow) {
-    orientNote = `Dengan ${actorCount} pelaksana, ${ORIENT_LABEL[orient]} terlalu sempit sehingga lajur dan teks bisa terpotong. Pertimbangkan lanskap atau matikan kolom Mutu baku.`;
-  } else {
-    orientNote = `Orientasi dikunci ke ${ORIENT_LABEL[orient]}. Pilih Otomatis untuk mengikuti jumlah pelaksana.`;
-  }
-
   return (
     <div className="dv-pane">
-      <fieldset className="dv-set">
-        <legend>Orientasi kertas</legend>
-        <Seg<Orientation> label="Orientasi kertas" value={view.orientation} disabled={readOnly} onChange={(v) => onView({ orientation: v })} options={[["auto", "Otomatis"], ["portrait", "Potret"], ["landscape", "Lanskap"]]} />
-        <p className="dv-note" role="status">{orientNote}</p>
-      </fieldset>
-
       <fieldset className="dv-set">
         <legend>Jenis huruf</legend>
         <div className="dv-fonts">
