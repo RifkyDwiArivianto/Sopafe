@@ -47,7 +47,6 @@
   --color-doc-soft: #dcf1ef;
   --color-action-bright: #8fb0ff;
   --color-ok: #17703f;
-  --color-ok-soft: #e3f3e9;
   --color-danger: #b3261e;
   --color-danger-soft: #fbe9e7;
 
@@ -1739,3 +1738,8 @@ textarea.autogrow {
     scrollbar-width: none;
   }
 }
+
+/* garis flowchart yang bisa dipilih: fokus papan ketik ditandai pada garisnya, bukan kotak besar yang mengelilinginya */
+.fc-line:focus-visible { outline: none; }
+.fc-line:focus-visible path[marker-end], .fc-line:focus-visible > path:last-of-type, .fc-line:focus-visible rect[stroke] { stroke: var(--color-action); }
+.fc-line:focus-visible { filter: drop-shadow(0 0 3px var(--color-action)); }

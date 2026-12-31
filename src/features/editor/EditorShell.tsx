@@ -1,6 +1,5 @@
 "use client";
 
-import { useCommentRead } from "@/store/useCommentRead";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -30,10 +29,12 @@ import { ToastHost } from "./toast";
 import { useDocHandlers, type Notice } from "./useDocHandlers";
 import MobileReader, { type ReaderTab } from "../mobile/MobileReader";
 import ApprovalCard from "../reader/ApprovalCard";
+import DecisionHistory from "../meta/DecisionHistory";
 import RevisionDialog from "../meta/RevisionDialog";
 import MobileEditor from "../mobile/MobileEditor";
 import MobileSteps from "../mobile/MobileSteps";
 import ValidationPanel from "../preview/ValidationPanel";
+import LineOptions from "../preview/LineOptions";
 import LoadingScreen from "@/features/brand/LoadingScreen";
 import ErrorScreen from "@/features/brand/ErrorScreen";
 
@@ -79,7 +80,6 @@ export default function EditorShell({ id }: { id: string }) {
   const filesBtnRef = useRef<HTMLButtonElement>(null);
 
   const docRecord: DocRecord | null = workspace.docs[id] ?? null;
-  const commentRead = useCommentRead(id, docRecord?.comments ?? [], account?.name ?? "");
   const viewed = docRecord?.versions.find((v) => v.id === viewId);
   const viewedSopRef = useRef(viewed?.sop);
   viewedSopRef.current = viewed?.sop;
@@ -243,7 +243,12 @@ export default function EditorShell({ id }: { id: string }) {
       const field = issue.field;
       const basisField = issue.section === "dasar" || ["purpose", "scope", "legalBasis", "relations", "qualifications", "equipment", "warning", "recording"].includes(field);
       setTab(basisField ? "dasar" : "identitas");
-      window.setTimeout(() => document.getElementById(`meta-${field}`)?.focus(), 60);
+      window.setTimeout(() => {
+        const input = document.getElementById(`meta-${field}`);
+        const folded = input?.closest("details"); // di HP sebagian isian ada di bagian lipat
+        if (folded) folded.open = true;
+        input?.focus();
+      }, 60);
     } else if (issue.section) {
       setTab(issue.section);
     }
@@ -311,6 +316,8 @@ export default function EditorShell({ id }: { id: string }) {
       document.getElementById(`step-${stepId}`)?.scrollIntoView({ block: "nearest", behavior: scrollBehavior() }),
     );
   };
+
+  const routeLine = (from: string, index: number, patch: Parameters<typeof ops.setRoute>[3]) => apply((cur) => ops.setRoute(cur, from, index, patch));
 
   const importFile = async (file: File) => {
     await handlers.importFile(file);
@@ -476,8 +483,6 @@ export default function EditorShell({ id }: { id: string }) {
           badges={tabIssues}
           issues={issues}
           comments={list}
-          unread={commentRead.unread}
-          onSeen={commentRead.markSeen}
           onAddComment={handlers.addComment}
           onReplyComment={handlers.replyComment}
           commentTarget={commentTarget}
@@ -502,8 +507,8 @@ export default function EditorShell({ id }: { id: string }) {
             </>
           }
         >
-          {tab === "identitas" && <MetaForm sop={sop} ownerName={docRecord?.ownerName ?? account?.name ?? ""} readOnly={false} />}
-          {tab === "dasar" && <BasisForm sop={sop} readOnly={false} />}
+          {tab === "identitas" && <MetaForm compact sop={sop} ownerName={docRecord?.ownerName ?? account?.name ?? ""} readOnly={false} />}
+          {tab === "dasar" && <BasisForm compact sop={sop} readOnly={false} />}
           {tab === "prosedur" && (
             <>
               <div className="mb-3 flex gap-1" role="group" aria-label="Tampilan">
@@ -513,7 +518,7 @@ export default function EditorShell({ id }: { id: string }) {
               {view === "tabel" ? (
                 <MobileSteps sop={sop} selectedId={selectedId} onSelect={setSelectedId} comments={list} onOpenComments={setCommentTarget} />
               ) : (
-                <FlowchartPanel sop={sop} selectedId={selectedId} onSelect={selectFromChart} />
+                <FlowchartPanel sop={sop} selectedId={selectedId} onSelect={selectFromChart} onRoute={routeLine} />
               )}
             </>
           )}
@@ -538,6 +543,7 @@ export default function EditorShell({ id }: { id: string }) {
             <>
               <button type="button" className="btn btn-primary no-print mb-3 min-h-11 w-full" onClick={printNow}>Cetak / Simpan PDF</button>
               <ValidationPanel issues={issues} onGo={goToIssue} confirming={confirmPrint} onPrintAnyway={doPrint} onDismiss={() => setConfirmPrint(false)} />
+              <LineOptions show={docInfo(sop).view.show} onChange={(show) => apply((cur) => ops.updateView(cur, { show }))} />
               <DocumentPreview sop={sop} onFix={goToField} ownerName={docRecord?.ownerName ?? account?.name ?? ""} printedBy={account?.name ?? ""} />
             </>
           )}
@@ -550,15 +556,14 @@ export default function EditorShell({ id }: { id: string }) {
   }
 
   if (isPhone) {
+    const revoked = docRecord?.versions.find((v) => v.label === "Dicabut")?.note;
+    const rejection = sop.status === "draft" ? sop.approval.rejection : undefined;
     const shown = viewed?.sop ?? sop;
     return (
       <div className="app-root min-h-screen">
         <MobileReader
           sop={shown}
           comments={docRecord?.comments ?? []}
-          unread={commentRead.unread}
-          onSeen={commentRead.markSeen}
-          audit={workspace.audit.filter((e) => e.docId === id)}
           onAddComment={handlers.addComment}
           onReplyComment={handlers.replyComment}
           decide={!viewed && isDecider && pending ? pending.stage : null}
@@ -580,7 +585,19 @@ export default function EditorShell({ id }: { id: string }) {
                 Versi v{viewed.version} (hanya baca).
                 <button type="button" className="btn min-h-11 text-sm" onClick={() => setViewId(null)}>Kembali ke dokumen</button>
               </p>
-            ) : null
+            ) : (
+              <>
+                {pending && !isDecider && <p className="text-sm">Menunggu {pending.name}.</p>}
+                {isDecider && <p className="text-sm">Diajukan oleh {sop.approval.owner?.name}.</p>}
+                {sop.status === "obsolete" && revoked && <p className="text-sm">Alasan pencabutan: {revoked}</p>}
+                {rejection && <p className="text-sm text-danger">Ditolak {rejection.name}: {rejection.reason}</p>}
+                {sop.status === "draft" && <p className="text-sm text-muted">Anda hanya punya akses lihat untuk SOP ini.</p>}
+                <details className="text-sm">
+                  <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Riwayat keputusan</summary>
+                  <DecisionHistory audit={workspace.audit.filter((e) => e.docId === id)} />
+                </details>
+              </>
+            )
           }
           messages={
             notice && (
@@ -618,8 +635,6 @@ export default function EditorShell({ id }: { id: string }) {
       </a>
 
       <EditorSidebar
-        unread={commentRead.unread}
-        onSeen={commentRead.markSeen}
         sop={sop}
         issues={issues}
         doc={docRecord}
@@ -874,7 +889,7 @@ export default function EditorShell({ id }: { id: string }) {
                   <StepsPanel sop={sop} selectedId={selectedId} onSelect={setSelectedId} readOnly={readOnly} />
                 </div>
                 <div className={flowBeside ? "hidden" : cx(view === "diagram" ? "block" : "hidden", "@min-[1024px]:sticky @min-[1024px]:top-20 @min-[1024px]:block @min-[1024px]:self-start")}>
-                  <FlowchartPanel sop={sop} selectedId={selectedId} onSelect={selectFromChart} />
+                  <FlowchartPanel sop={sop} selectedId={selectedId} onSelect={selectFromChart} onRoute={readOnly ? undefined : routeLine} />
                 </div>
               </div>
             </div>
@@ -942,7 +957,7 @@ export default function EditorShell({ id }: { id: string }) {
           {showSplit && (
             <aside aria-label="Dokumen langsung" className="no-print sticky top-20 max-h-[calc(100vh-6rem)] min-w-0 overflow-auto rounded-xl bg-head p-3">
               {tab === "prosedur" ? (
-                <FlowchartPanel sop={sop} selectedId={selectedId} onSelect={selectFromChart} embedded />
+                <FlowchartPanel sop={sop} selectedId={selectedId} onSelect={selectFromChart} onRoute={readOnly ? undefined : routeLine} embedded />
               ) : (
                 <DocumentPreview sop={sop} onFix={goToField} ownerName={docRecord?.ownerName ?? account?.name ?? ""} printedBy={account?.name ?? ""} syncPage={tab === "dasar" ? "basis" : tab === "identitas" || tab === "pengesahan" ? "cover" : null} activeField={activeField} />
               )}

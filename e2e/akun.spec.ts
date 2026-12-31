@@ -27,6 +27,7 @@ test("halaman masuk memakai autentikasi server dan sesi dapat diakhiri", async (
   await settings.getByRole("tab", { name: "Akun" }).click();
   await expect(settings).toContainText("laras@nusantaramitra.example");
   await settings.getByRole("button", { name: "Keluar dari akun" }).click();
+  await page.getByRole("button", { name: "Ya, keluar" }).click();
   await expect(page).toHaveURL(/\/masuk$/);
   await expect(page.getByLabel("Email")).toBeVisible();
 });

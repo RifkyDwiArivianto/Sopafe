@@ -9,6 +9,7 @@ import type { PopoversProps } from "./types";
 import SignaturePad from "./SignaturePad";
 import AccountManager from "./AccountManager";
 import OrphanDocs from "./OrphanDocs";
+import ConfirmDialog from "../ConfirmDialog";
 
 const SETTINGS_TABS = [
   { id: "appearance", label: "Tema aplikasi", description: "Atur tampilan bingkai aplikasi." },
@@ -172,12 +173,15 @@ export default function SettingsDialog({
     }
   };
 
+  const [askLogout, setAskLogout] = useState(false);
   const logoutFromSettings = async () => {
+    setAskLogout(false);
     setAccountError(null);
     try {
       await onLogout();
     } catch (cause) {
       setAccountError(cause instanceof Error ? cause.message : "Tidak bisa keluar.");
+      setTab("account"); // pesan gagal tampil di bagian Akun
     }
   };
 
@@ -206,7 +210,7 @@ export default function SettingsDialog({
 
       <div className="flex shrink-0 flex-col gap-1 bg-[#f1f4f9] p-3 sm:w-44 sm:gap-0.5 sm:px-2 sm:py-3">
         <b className="px-2 pb-2 pt-1 text-base sm:px-3 sm:pb-2.5 sm:pt-1">Pengaturan</b>
-        <div className="flex flex-wrap gap-1 sm:flex-col sm:gap-0.5">
+        <div className="flex flex-wrap gap-1 sm:flex-1 sm:flex-col sm:flex-nowrap sm:gap-0.5">
         <div role="tablist" aria-label="Bagian pengaturan" className="flex flex-wrap gap-1 sm:flex-col sm:flex-nowrap">
           {tabs.map((item) => (
             <button
@@ -230,7 +234,17 @@ export default function SettingsDialog({
             Panduan
           </button>
         )}
+          <button type="button" className="pop-row settings-nav min-h-9 self-start whitespace-nowrap sm:mt-auto sm:min-h-10 sm:self-stretch" style={{ color: "var(--color-danger)" }} aria-haspopup="dialog" onClick={() => setAskLogout(true)}>
+            Keluar dari akun
+          </button>
         </div>
+      </div>
+
+      {/* Esc di dialog konfirmasi hanya membatalkan konfirmasi, tidak ikut menutup Pengaturan */}
+      <div className="contents" onKeyDown={(e) => e.key === "Escape" && askLogout && e.stopPropagation()}>
+        <ConfirmDialog open={askLogout} title="Keluar dari akun?" confirmLabel="Ya, keluar" onConfirm={() => void logoutFromSettings()} onCancel={() => setAskLogout(false)}>
+          Anda perlu masuk lagi dengan email dan kata sandi.
+        </ConfirmDialog>
       </div>
 
       <div
@@ -317,9 +331,6 @@ export default function SettingsDialog({
               {profileMessage && <p role="status" className="mt-3 text-sm text-ok">{profileMessage}</p>}
             </section>
             {!isAdmin && <SignaturePad hasSignature={hasSignature} onChanged={onSignatureChanged} />}
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className="btn" onClick={logoutFromSettings}>Keluar dari akun</button>
-            </div>
             {isAdmin && (
               <section className="rounded-lg border border-line bg-surface p-3 text-xs">
                 <h3 className="text-sm font-semibold">Hak admin</h3>

@@ -43,11 +43,10 @@ function Entries({ entries, label }: { entries: AuditEntry[]; label: string }) {
 }
 
 /** Pengajuan dan keputusan pada dokumen ini beserta catatan atau alasannya, terbaru di atas. */
-export default function DecisionHistory({ audit, all = false }: { audit: AuditEntry[]; all?: boolean }) {
+export default function DecisionHistory({ audit }: { audit: AuditEntry[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const entries = audit.filter((e) => e.kind in HISTORY_LABEL).sort((a, b) => b.at.localeCompare(a.at));
   if (entries.length === 0) return <p className="text-sm text-muted">Belum ada pengajuan atau keputusan.</p>;
-  if (all) return <Entries entries={entries} label="Riwayat keputusan" />;
   return (
     <div className="grid gap-3">
       <Entries entries={entries.slice(0, SHOWN)} label="Keputusan terbaru" />

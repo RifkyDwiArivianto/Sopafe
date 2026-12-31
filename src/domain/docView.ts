@@ -15,6 +15,8 @@ export interface DocShow {
   note: boolean; // kolom Keterangan
   header: boolean; // kepala halaman
   signature: boolean;
+  pageMarkers: boolean; // penanda "ke/dari" saat garis flowchart pindah halaman
+  loopMarkers: boolean; // garis kembali yang jauh diganti penanda "ke/dari"
 }
 
 export interface DocView {
@@ -33,7 +35,7 @@ export const DEFAULT_VIEW: DocView = {
   font: "default",
   fontPt: 9,
   density: "normal",
-  show: { kop: true, identity: true, hideEmptyRows: false, quality: true, note: true, header: true, signature: true },
+  show: { kop: true, identity: true, hideEmptyRows: false, quality: true, note: true, header: true, signature: true, pageMarkers: true, loopMarkers: false },
 };
 
 export const FONTS: Record<DocFont, { label: string; hint: string; body: string; heading: string }> = {

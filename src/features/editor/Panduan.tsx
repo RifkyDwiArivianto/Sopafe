@@ -157,7 +157,7 @@ const BAGIAN: Bagian[] = [
     isi: (
       <>
         <dl className="space-y-2.5">
-          <div><dt className="font-semibold text-ink">Tombol Ajukan tidak bisa ditekan.</dt><dd>Ada syarat wajib yang belum lengkap (daftarnya tampil di bawah tombol, dengan tautan &ldquo;Isi sekarang&rdquo;), atau Anda belum membuat tanda tangan di Pengaturan &rarr; Akun.</dd></div>
+          <div><dt className="font-semibold text-ink">Tombol Ajukan tidak bisa ditekan.</dt><dd>Ada syarat wajib yang belum lengkap (daftarnya tampil di bawah tombol, dengan tautan &ldquo;Isi sekarang&rdquo;), atau Anda belum membuat tanda tangan di Pengaturan &rarr; Akun. Bila Anda hanya diberi akses &ldquo;Dapat menyunting&rdquo;, tombolnya tidak ditampilkan: hanya penyusun yang bisa mengajukan.</dd></div>
           <div><dt className="font-semibold text-ink">SOP tidak bisa disunting.</dt><dd>SOP sedang ditinjau atau sudah disahkan, atau Anda hanya punya hak lihat. Tarik kembali pengajuan (penyusun) atau minta hak menyunting kepada pemilik.</dd></div>
           <div><dt className="font-semibold text-ink">Salah mengubah sesuatu.</dt><dd>Tekan <Kbd>Ctrl Z</Kbd>. Untuk kembali ke titik tertentu, pulihkan dari versi tetap.</dd></div>
           <div><dt className="font-semibold text-ink">Perlu cadangan di luar aplikasi.</dt><dd>Pengaturan &rarr; Data &rarr; Ekspor SOP ini (JSON).</dd></div>

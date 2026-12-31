@@ -75,3 +75,11 @@ describe("render panel kanan", () => {
     for (const t of ["Orientasi kertas", "Jenis huruf", "Ukuran huruf isi tabel", "Kerapatan baris", "Elemen dokumen", "Kembalikan ke standar"]) expect(html).toContain(t);
   });
 });
+
+describe("penghubung antarhalaman", () => {
+  it("panah yang menyeberang halaman diberi penanda ke/dari", () => {
+    const html = preview(TEMPLATES.find((t) => t.sop.meta.title.includes("Ketidaksesuaian"))!.sop);
+    expect(html).toMatch(/>ke \d+</);
+    expect(html).toMatch(/>dari \d+(, \d+)*</);
+  });
+});

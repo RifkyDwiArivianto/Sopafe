@@ -39,7 +39,16 @@ export const RecordingSchema = z.object({
   retention: text.default(""),
 });
 export const ActorSchema = z.object({ id: z.string().min(1), name: text });
-export const BranchSchema = z.object({ to: text, label: text.optional() });
+export const EXIT_SIDES = ["left", "bottom", "right"] as const;
+export type ExitSide = (typeof EXIT_SIDES)[number];
+export const BranchSchema = z.object({
+  to: text,
+  label: text.optional(),
+  /** pilihan pengguna untuk garis flowchart; kosong = diatur otomatis */
+  side: z.enum(EXIT_SIDES).optional(),
+  /** true = penanda "ke N", false = garis penuh; kosong = mengikuti pengaturan dokumen */
+  marker: z.boolean().optional(),
+});
 export const StepSchema = z.object({
   id: z.string().min(1),
   type: z.enum(STEP_TYPES),
@@ -107,6 +116,8 @@ export const DocViewSchema = z.object({
       note: z.boolean().optional(),
       header: z.boolean().optional(),
       signature: z.boolean().optional(),
+      pageMarkers: z.boolean().optional(),
+      loopMarkers: z.boolean().optional(),
     })
     .optional(),
 });

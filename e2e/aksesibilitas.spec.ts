@@ -107,7 +107,7 @@ test.describe("HP 375px, editor", () => {
     await page.locator("dialog[open] textarea").fill("Catatan dari HP");
     await page.locator("dialog[open]").getByRole("button", { name: "Kirim" }).click();
     await page.getByRole("button", { name: "Tutup komentar" }).click();
-    await expect(page.getByRole("button", { name: "Komentar" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Komentar (1)" })).toBeVisible();
     await noHorizontalOverflow(page);
   });
 });

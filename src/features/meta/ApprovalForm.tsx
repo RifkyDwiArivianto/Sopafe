@@ -116,6 +116,10 @@ export default function ApprovalForm({
     setDistributionUnit("");
   };
   const missing = partitionIssues(issues).publishErrors;
+  /* Penyunting yang bukan penyusun tidak bisa mengajukan walau isinya lengkap, jadi ia diberi tahu siapa yang bisa, bukan tombol mati. */
+  const preparer = sop.approval.owner;
+  const notPreparer = !!account && !!preparer?.accountId && !owns;
+  const elsewhere = missing.some((i) => issueTab(i) !== "pengesahan") ? "; sebagian ada di halaman lain" : "";
   const stage = sop.status === "draft" ? 0 : sop.status === "review" ? 1 : sop.status === "approved" ? 2 : 3;
 
   return (
@@ -194,7 +198,13 @@ export default function ApprovalForm({
             </tbody>
           </table>
         </div>
-        {sop.status === "draft" && (
+        {sop.status === "draft" && notPreparer && (
+          <p className="text-sm text-muted">
+            Hanya {preparer.name || "penyusun"} (penyusun) yang dapat mengajukan SOP ini.
+            {missing.length > 0 && ` Masih ada ${missing.length} syarat wajib yang belum lengkap${elsewhere}.`}
+          </p>
+        )}
+        {sop.status === "draft" && !notPreparer && (
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" className="btn btn-primary" disabled={readOnly || !canSubmit || !account?.hasSignature} onClick={onSubmit}>{reviewed ? "Ajukan untuk ditinjau" : "Ajukan untuk disahkan"}</button>
             {!readOnly && !account?.hasSignature && (
@@ -203,7 +213,7 @@ export default function ApprovalForm({
                 <button type="button" className="btn btn-quiet min-h-8" onClick={onOpenSettings}>Buka Pengaturan &gt; Akun</button>
               </p>
             )}
-            {!canSubmit && <p className="text-sm text-muted">Lengkapi {missing.length > 0 ? `${missing.length} syarat wajib berikut` : "semua bidang wajib"} sebelum mengajukan{missing.some((i) => issueTab(i) !== "pengesahan") ? "; sebagian ada di halaman lain" : ""}.</p>}
+            {!canSubmit && <p className="text-sm text-muted">Lengkapi {missing.length > 0 ? `${missing.length} syarat wajib berikut` : "semua bidang wajib"} sebelum mengajukan{elsewhere}.</p>}
           </div>
         )}
         {sop.status === "draft" && !canSubmit && missing.length > 0 && (

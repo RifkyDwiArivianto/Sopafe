@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef } from "react";
-import { labelFit, type Layout, type NodeBox } from "@/domain/layout";
+import { isMarked, labelFit, type EdgePath, type Layout, type NodeBox } from "@/domain/layout";
 import type { Step } from "@/domain/sop";
 import { WORD_OVERFLOW, wrapLines } from "@/domain/text";
 
@@ -16,6 +16,10 @@ interface Props {
   gridColor?: string;
   /** hanya gambar baris [start, end) beserta header (untuk satu halaman cetak) */
   rows?: [number, number];
+  /** dengan `rows`: panah yang menyeberang halaman diganti penanda "ke N" / "dari N", bukan garis terpotong */
+  connectors?: boolean;
+  /** garis kembali yang jauh (beda lajur, berjarak dua baris atau lebih) diganti penanda */
+  loopMarkers?: boolean;
   /** judul pita atas header lajur, mis. "Pelaksana" */
   groupLabel?: string;
   rowLines?: boolean;
@@ -25,6 +29,9 @@ interface Props {
   fit?: "meet" | "slice";
   selectedId?: string | null;
   onSelect?: (id: string) => void;
+  /** garis bisa dipilih (untuk diatur) */
+  onSelectEdge?: (from: string, index: number) => void;
+  selectedEdge?: { from: string; index: number } | null;
   ariaLabel: string;
 }
 
@@ -59,7 +66,7 @@ function Shape({ n, selected, mono }: { n: NodeBox; selected: boolean; mono: boo
   return <rect x={x} y={y} width={w} height={h} rx={n.type === "process" ? 3 : h / 2} {...common} />;
 }
 
-export default function FlowchartSvg({ layout: L, steps, mode, mono = false, gridColor, rows, groupLabel, rowLines, fontSize = FONT, fit, selectedId, onSelect, ariaLabel }: Props) {
+export default function FlowchartSvg({ layout: L, steps, mode, mono = false, gridColor, rows, connectors = false, loopMarkers = false, groupLabel, rowLines, fontSize = FONT, fit, selectedId, onSelect, onSelectEdge, selectedEdge, ariaLabel }: Props) {
   const GRID = gridColor ?? INK;
   const markerId = `arrow-${useId().replace(/:/g, "")}`;
   const svgRef = useRef<SVGSVGElement>(null);
@@ -95,6 +102,38 @@ export default function FlowchartSvg({ layout: L, steps, mode, mono = false, gri
      kepala panah hanya muncul di halaman tempat tujuan berada. */
   const endVisible = (y: number) => y >= bodyTop - 0.5 && y <= bodyBottom + 0.5;
   const inRange = (n: NodeBox) => n.row >= r0 && n.row < r1;
+  const onPage = (id: string) => inRange(L.nodes[id]);
+  const long = (e: EdgePath) => isMarked(L, e, loopMarkers);
+  const crossing = L.edges.filter((e) => long(e) || (connectors && onPage(e.from) !== onPage(e.to)));
+  const drawn = L.edges.filter((e) => !long(e) && (!connectors || (onPage(e.from) && onPage(e.to))));
+  /* penanda masuk digabung per tujuan: "dari 6, 7" */
+  const incoming = new Map<string, number[]>();
+  for (const e of crossing) if (onPage(e.to)) incoming.set(e.to, [...(incoming.get(e.to) ?? []), numbers.get(e.from)!]);
+  const pill = (cx: number, cy: number, text: string) => {
+    const w = text.length * 4.6 + 8;
+    return (
+      <>
+        <rect x={cx - w / 2} y={cy - 6.5} width={w} height={13} rx={6.5} fill="#fff" stroke={INK} strokeWidth={1} />
+        <text x={cx} y={cy + 3} textAnchor="middle" fontSize={9} fontWeight={600} fill={INK}>{text}</text>
+      </>
+    );
+  };
+  const isSelected = (e: EdgePath) => selectedEdge?.from === e.from && selectedEdge.index === e.index;
+  const pick = (e: EdgePath) => {
+    if (!onSelectEdge) return {};
+    const open = () => onSelectEdge(e.from, e.index);
+    return {
+      role: "button",
+      tabIndex: 0,
+      "aria-label": `Garis ${e.label ? `${e.label}: ` : ""}${numbers.get(e.from)} ke ${numbers.get(e.to)}`,
+      "aria-pressed": isSelected(e),
+      className: "fc-line",
+      style: { cursor: "pointer" },
+      onClick: open,
+      onKeyDown: (ev: React.KeyboardEvent) => (ev.key === "Enter" || ev.key === " ") && (ev.preventDefault(), open()),
+    };
+  };
+  const pathOf = (e: EdgePath) => e.points.map((p, k) => `${k ? "L" : "M"}${p.x},${p.y}`).join(" ");
   const charW = (5.9 * fontSize) / FONT;
   const lineH = (13 * fontSize) / FONT;
 
@@ -146,9 +185,11 @@ export default function FlowchartSvg({ layout: L, steps, mode, mono = false, gri
           {rowLines &&
             L.rows.slice(r0, r1).map((r, i) => <line key={i} x1={0} x2={L.width} y1={r.top + r.height} y2={r.top + r.height} stroke={GRID} />)}
 
-          {L.edges.map((e, i) => (
-            <g key={`${e.from}-${e.to}-${i}`}>
-              <path d={e.points.map((p, k) => `${k ? "L" : "M"}${p.x},${p.y}`).join(" ")} fill="none" stroke={INK} strokeWidth={1.25} strokeDasharray={e.back ? "4 3" : undefined} markerEnd={endVisible(e.points[e.points.length - 1].y) ? `url(#${markerId})` : undefined} />
+          {drawn.map((e, i) => (
+            <g key={`${e.from}-${e.to}-${i}`} {...pick(e)}>
+              {isSelected(e) && <path d={pathOf(e)} fill="none" stroke="var(--color-action)" strokeOpacity={0.35} strokeWidth={7} strokeLinejoin="round" />}
+              {onSelectEdge && <path d={pathOf(e)} fill="none" stroke="transparent" strokeWidth={22} pointerEvents="stroke" />}
+              <path d={pathOf(e)} fill="none" stroke={INK} strokeWidth={1.25} strokeDasharray={e.back ? "4 3" : undefined} markerEnd={endVisible(e.points[e.points.length - 1].y) ? `url(#${markerId})` : undefined} />
               {e.label && e.labelAt && (
                 <text x={e.labelAt.x} y={e.labelAt.y} textAnchor="middle" fontSize={Math.max(FONT, fontSize)} fill={INK} stroke="#fff" strokeWidth={3.5} paintOrder="stroke" fontWeight={600}>
                   {e.label}
@@ -156,6 +197,59 @@ export default function FlowchartSvg({ layout: L, steps, mode, mono = false, gri
               )}
             </g>
           ))}
+
+          {crossing.filter((e) => onPage(e.from)).map((e) => {
+            const [p0, p1] = e.points;
+            const side = Math.sign(p1.x - p0.x);
+            const text = `ke ${numbers.get(e.to)}`;
+            const half = (text.length * 4.6 + 8) / 2;
+            const end = side ? { x: p0.x + side * 10, y: p0.y } : { x: p0.x, y: p0.y + 4 };
+            /* di lajur paling tepi penanda samping bisa keluar gambar: turunkan sedikit dan geser ke dalam */
+            const rawX = end.x + side * half;
+            const px = Math.min(L.width - half - 1, Math.max(half + 1, rawX));
+            const py = !side ? end.y + 6.5 : px === rawX ? end.y : end.y + 13;
+            return (
+              <g key={`out-${e.from}-${e.index}`} {...pick(e)}>
+                <path d={`M${p0.x},${p0.y} L${end.x},${end.y}`} stroke={INK} strokeWidth={1.25} />
+                {isSelected(e) && <rect x={px - half - 3} y={py - 9.5} width={half * 2 + 6} height={19} rx={9.5} fill="var(--color-action)" fillOpacity={0.35} />}
+                {onSelectEdge && <rect x={px - 22} y={py - 14} width={44} height={28} fill="transparent" />}
+                {pill(px, py, text)}
+                {e.label && e.labelAt && (
+                  // cabang bawah: label diletakkan di samping penanda, bukan menimpanya
+                  <text x={side ? e.labelAt.x : p0.x + half + 4} y={side ? e.labelAt.y : p0.y + 14} textAnchor={side ? "middle" : "start"} fontSize={Math.max(FONT, fontSize)} fill={INK} stroke="#fff" strokeWidth={3.5} paintOrder="stroke" fontWeight={600}>{e.label}</text>
+                )}
+              </g>
+            );
+          })}
+          {[...incoming].map(([id, from]) => {
+            const n = L.nodes[id];
+            const text = `dari ${[...from].sort((a, b) => a - b).join(", ")}`;
+            const half = (text.length * 4.6 + 8) / 2;
+            if (!rows) {
+              // di editor jarak antarbaris longgar tetapi sisi lajur sempit: penanda di atas kanan simbol
+              const diamond = n.type === "decision";
+              const x = diamond ? n.x + n.w * 0.75 : n.x + n.w - half - 4;
+              const y = diamond ? n.y + n.h * 0.25 : n.y;
+              return (
+                <g key={`in-${id}`}>
+                  <path d={`M${x},${n.y - 14} V${y}`} stroke={INK} strokeWidth={1.25} markerEnd={`url(#${markerId})`} />
+                  {pill(x, n.y - 19, text)}
+                </g>
+              );
+            }
+            const dir = n.lane === 0 ? 1 : -1; // lajur paling kiri: penanda di kanan agar tidak keluar tabel
+            /* belah ketupat: masuk ke puncaknya, karena sisi kiri-kanan dipakai cabang "Ya/Tidak" */
+            const decision = n.type === "decision";
+            const edge = decision ? n.x + n.w / 2 : dir > 0 ? n.x + n.w : n.x;
+            const reach = decision ? n.w / 2 : 16;
+            const y = decision ? n.y : n.y + n.h / 2;
+            return (
+              <g key={`in-${id}`}>
+                <path d={`M${edge + dir * reach},${y} L${edge},${y}`} stroke={INK} strokeWidth={1.25} markerEnd={`url(#${markerId})`} />
+                {pill(edge + dir * (reach + half), y, text)}
+              </g>
+            );
+          })}
 
           {Object.values(L.nodes)
             .filter(inRange)

@@ -111,7 +111,7 @@ export default function DocumentPreview({ sop, onFix, ownerName = "", printedBy 
   const colsTpl = [cols.no, cols.uraian, cols.lanesTotal, ...(q ?? []), ...(cols.note ? [cols.note] : [])].map((v) => `${v}px`).join(" ");
   const tableW = cols.tableW;
 
-  const lopts = useMemo(() => ({ laneWidth: cols.lane, headerHeight: headH, compact: true, labeled: true, labelFontSize: 11, nodeWidth: Math.max(40, Math.min(112, cols.lane - 24)), minRowHeight: dens.minRow }), [cols.lane, headH, dens.minRow]);
+  const lopts = useMemo(() => ({ laneWidth: cols.lane, headerHeight: headH, compact: true, labeled: true, onePerRow: true, labelFontSize: 11, nodeWidth: Math.max(40, Math.min(112, cols.lane - 24)), minRowHeight: dens.minRow }), [cols.lane, headH, dens.minRow]);
   const base = useMemo(() => layout(sop, lopts), [sop, lopts]);
   const [rowHeights, setRowHeights] = useState<number[]>([]);
   const lay = useMemo(() => layout(sop, { ...lopts, rowHeights }), [sop, lopts, rowHeights]);
@@ -281,7 +281,7 @@ export default function DocumentPreview({ sop, onFix, ownerName = "", printedBy 
                   <div className="sop-cell sop-head" style={head(1)}>No</div>
                   <div className="sop-cell sop-head" style={head(2)}>Uraian kegiatan</div>
                   <div style={{ gridColumn: 3, gridRow: `1 / span ${idx.length + 1}` }}>
-                    <FlowchartSvg layout={lay} steps={sop.steps} mode="label" mono gridColor="#9aa3b5" rows={[pg.start, pg.end]} groupLabel="Pelaksana" rowLines fontSize={11} ariaLabel={`Flowchart halaman ${pageNumber}`} />
+                    <FlowchartSvg layout={lay} steps={sop.steps} mode="label" mono gridColor="#9aa3b5" rows={[pg.start, pg.end]} connectors={show.pageMarkers} loopMarkers={show.loopMarkers} groupLabel="Pelaksana" rowLines fontSize={11} ariaLabel={`Flowchart halaman ${pageNumber}`} />
                   </div>
                   {q && (
                     <div className="sop-cell sop-head" style={{ gridColumn: "4 / span 3", gridRow: 1, padding: 0, display: "grid", gridTemplateRows: `${headH / 2}px 1fr`, alignItems: "stretch" }}>

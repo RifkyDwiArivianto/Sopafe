@@ -36,5 +36,16 @@ test("blok pengguna di sidebar langsung membuka Pengaturan, lalu mengakhiri sesi
   await expect(dialog).toBeVisible();
   await dialog.getByRole("tab", { name: "Akun" }).click();
   await dialog.getByRole("button", { name: "Keluar dari akun" }).click();
+  // salah pencet: Batal dan Esc hanya menutup konfirmasi, sesi tetap ada
+  const tanya = page.getByRole("dialog", { name: "Keluar dari akun?" });
+  await tanya.getByRole("button", { name: "Batal" }).click();
+  await expect(tanya).toBeHidden();
+  await dialog.getByRole("button", { name: "Keluar dari akun" }).click();
+  await page.keyboard.press("Escape");
+  await expect(tanya).toBeHidden();
+  await expect(dialog).toBeVisible();
+  await expect(page).toHaveURL(/\/editor\//);
+  await dialog.getByRole("button", { name: "Keluar dari akun" }).click();
+  await tanya.getByRole("button", { name: "Ya, keluar" }).click();
   await expect(page).toHaveURL(/\/masuk$/);
 });

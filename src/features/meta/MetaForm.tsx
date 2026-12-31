@@ -54,7 +54,11 @@ const GROUPS: { title: string; note?: string; fields: Field[] }[] = [
   },
 ];
 
-export default function MetaForm({ sop, ownerName, readOnly = false }: { sop: Sop; ownerName: string; readOnly?: boolean }) {
+const FIELDS = GROUPS.flatMap((g) => g.fields);
+const fieldOf = (key: Field["key"]) => FIELDS.find((f) => f.key === key)!;
+
+/** `compact`: susunan padat untuk editor HP (kop bersanding dengan logo, tanggal dua kolom, isian otomatis jadi satu pelat). */
+export default function MetaForm({ sop, ownerName, readOnly = false, compact = false }: { sop: Sop; ownerName: string; readOnly?: boolean; compact?: boolean }) {
   const apply = useSopStore((s) => s.apply);
   const fileRef = useRef<HTMLInputElement>(null);
   const [logoError, setLogoError] = useState<string | null>(null);
@@ -79,6 +83,84 @@ export default function MetaForm({ sop, ownerName, readOnly = false }: { sop: So
     setLogoError(null);
     apply((s) => updateMeta(s, { logo: res.dataUrl }));
   };
+  const control = (f: Field, label: string = f.label) => (
+    <>
+      <label className="label" htmlFor={`meta-${f.key}`}>{label}{!f.locked && <ReqMark field={f.key} />}</label>
+      {f.kind === "select" ? (
+        <select id={`meta-${f.key}`} className="field" value={sop.meta[f.key]} disabled={readOnly} onChange={(e) => updateField(f.key, e.target.value)}>
+          <option value="">Belum ditentukan</option>
+          {CLASSIFICATIONS.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+      ) : (
+        <input id={`meta-${f.key}`} className={f.locked ? "field field-locked" : "field"} type={f.kind === "date" ? "date" : "text"} list={f.key === "unit" ? "department-options" : undefined} value={sop.meta[f.key]} placeholder={f.hint} readOnly={f.locked} disabled={readOnly && !f.locked} onChange={(e) => updateField(f.key, e.target.value)} onClick={f.kind === "date" ? openDatePicker : undefined} aria-readonly={f.locked || undefined} />
+      )}
+      {f.key === "unit" && <datalist id="department-options">{DEPARTMENTS.map((department) => <option key={department.id} value={department.name} />)}</datalist>}
+      {f.locked && <small className="mt-1 inline-flex items-center gap-1 text-xs text-muted"><IconLock />Diatur otomatis, tidak bisa diubah</small>}
+    </>
+  );
+  const fileInput = <input ref={fileRef} type="file" accept="image/*" disabled={readOnly} className="hidden" aria-label="Pilih berkas logo" onChange={(e) => { const f = e.target.files?.[0]; if (f) pickLogo(f); e.target.value = ""; }} />;
+
+  if (compact) {
+    const heading = "border-b border-ink pb-1 text-base font-semibold";
+    return (
+      <div className="grid gap-5">
+        <header className="grid gap-2">
+          <h2 className="text-xl font-semibold">Identitas SOP</h2>
+          <div className="flex items-center gap-3">
+            <div aria-hidden className="flex flex-1 gap-1">
+              {identityRequired.map((key, i) => <span key={key} className={`h-1.5 flex-1 rounded-full ${i < identityComplete ? "bg-ok" : "bg-line"}`} />)}
+            </div>
+            <p className="text-xs text-muted">{identityComplete} dari {identityRequired.length} wajib terisi</p>
+          </div>
+        </header>
+
+        {/* pelat dokumen: nilai yang diatur sistem, meniru kotak kanan kop */}
+        <dl aria-label="Diatur otomatis, tidak bisa diubah" className="grid grid-cols-[minmax(0,1fr)_auto_auto] divide-x divide-line rounded-lg border border-line-strong bg-head text-sm">
+          {(["number", "version", "revisedAt"] as const).map((key) => (
+            <div key={key} className="min-w-0 px-2.5 py-1.5">
+              <dt className="flex items-center gap-1 text-xs text-muted">{key === "number" && <IconLock />}{key === "number" ? "Nomor" : key === "version" ? "Versi" : "Revisi"}</dt>
+              <dd className="break-words font-semibold">{sop.meta[key] || "—"}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <section className="grid gap-3">
+          <h3 className={heading}>Kop</h3>
+          <div className="grid grid-cols-[84px_minmax(0,1fr)] gap-3">
+            <div className="flex flex-col gap-1">
+              <button type="button" disabled={readOnly} onClick={() => fileRef.current?.click()} aria-label={sop.meta.logo ? "Ganti logo" : "Pilih logo"} className="flex min-h-[84px] flex-1 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-line-strong bg-surface p-1.5 text-center text-xs text-muted">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {sop.meta.logo ? <img src={sop.meta.logo} alt="" className="max-h-20 max-w-full object-contain" /> : <><span className="text-2xl leading-none text-action" aria-hidden>+</span><span>Logo</span><span>opsional</span></>}
+              </button>
+              {sop.meta.logo && <button type="button" className="btn btn-quiet min-h-8 text-xs text-danger" disabled={readOnly} aria-label="Hapus logo" onClick={() => apply((s) => updateMeta(s, { logo: "" }))}>Hapus</button>}
+              {fileInput}
+            </div>
+            <div className="grid min-w-0 content-start gap-3">
+              <div>{control(fieldOf("organization"), "Nama instansi")}</div>
+              <div>{control(fieldOf("unit"))}</div>
+            </div>
+          </div>
+          {logoError && <p role="alert" className="text-xs text-danger">{logoError}</p>}
+          <div>{control(fieldOf("address"))}</div>
+        </section>
+
+        <section className="grid gap-3">
+          <h3 className={heading}>Dokumen</h3>
+          <div>{control(fieldOf("title"))}</div>
+          <div>{control(fieldOf("classification"), "Klasifikasi")}</div>
+        </section>
+
+        <section className="grid gap-3">
+          <h3 className={heading}>Tanggal</h3>
+          <div className="grid grid-cols-2 items-end gap-3">
+            <div className="min-w-0">{control(fieldOf("effectiveAt"), "Berlaku efektif")}</div>
+            <div className="min-w-0">{control(fieldOf("reviewAt"), "Tinjau ulang")}</div>
+          </div>
+          <div>{control(fieldOf("createdAt"))}</div>
+        </section>
+      </div>
+    );
+  }
   return (
     <div className="grid gap-6">
       <div className="grid grid-cols-1 gap-8">
@@ -107,23 +189,13 @@ export default function MetaForm({ sop, ownerName, readOnly = false }: { sop: So
                 <button className="btn" disabled={readOnly} onClick={() => fileRef.current?.click()}>{sop.meta.logo ? "Ganti logo" : "Pilih logo"}</button>
                 {sop.meta.logo && <button className="btn btn-danger" disabled={readOnly} onClick={() => apply((s) => updateMeta(s, { logo: "" }))}>Hapus logo</button>}
               </div>
-              <input ref={fileRef} type="file" accept="image/*" disabled={readOnly} className="hidden" aria-label="Pilih berkas logo" onChange={(e) => { const f = e.target.files?.[0]; if (f) pickLogo(f); e.target.value = ""; }} />
+              {fileInput}
             </div>
           )}
           <div className="grid gap-4 @min-[520px]:grid-cols-2">
             {g.fields.map((f) => (
               <div key={f.key} className={WIDE_FIELDS.includes(f.key) ? "@min-[520px]:col-span-2" : undefined}>
-                <label className="label" htmlFor={`meta-${f.key}`}>{f.label}{!f.locked && <ReqMark field={f.key} />}</label>
-                {f.kind === "select" ? (
-                  <select id={`meta-${f.key}`} className="field" value={sop.meta[f.key]} disabled={readOnly} onChange={(e) => updateField(f.key, e.target.value)}>
-                    <option value="">Belum ditentukan</option>
-                    {CLASSIFICATIONS.map((c) => <option key={c} value={c}>{c}</option>)}
-                  </select>
-                ) : (
-                <input id={`meta-${f.key}`} className={f.locked ? "field field-locked" : "field"} type={f.kind === "date" ? "date" : "text"} list={f.key === "unit" ? "department-options" : undefined} value={sop.meta[f.key]} placeholder={f.hint} readOnly={f.locked} disabled={readOnly && !f.locked} onChange={(e) => updateField(f.key, e.target.value)} onClick={f.kind === "date" ? openDatePicker : undefined} aria-readonly={f.locked || undefined} />
-                )}
-                {f.key === "unit" && <datalist id="department-options">{DEPARTMENTS.map((department) => <option key={department.id} value={department.name} />)}</datalist>}
-                {f.locked && <small className="mt-1 inline-flex items-center gap-1 text-xs text-muted"><IconLock />Diatur otomatis, tidak bisa diubah</small>}
+                {control(f)}
               </div>
             ))}
           </div>

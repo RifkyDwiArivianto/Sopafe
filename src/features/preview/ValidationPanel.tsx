@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { partitionIssues, type Issue } from "@/domain/validate";
 import { cx } from "@/lib/files";
 
@@ -10,77 +11,79 @@ interface Props {
   onDismiss: () => void;
 }
 
+/** Pemeriksaan kelengkapan di editor HP: satu baris ringkas yang bisa dibuka, supaya dokumen langsung terlihat. */
 export default function ValidationPanel({ issues, onGo, confirming, onPrintAnyway, onDismiss }: Props) {
   const { publishErrors, auditSuggestions } = partitionIssues(issues);
+  const [open, setOpen] = useState(false);
 
   if (issues.length === 0) {
     return (
-      <p role="status" className="no-print mb-4 flex items-center gap-2 text-ok">
-        <span aria-hidden className="inline-block h-2 w-2 rounded-full bg-ok" />
-        Pemeriksaan kelengkapan: tidak ada masalah. Dokumen siap dicetak dan diaudit.
+      <p role="status" className="no-print mb-3 flex items-center gap-2 text-sm text-ok">
+        <span aria-hidden className="inline-block h-2 w-2 shrink-0 rounded-full bg-ok" />
+        Pemeriksaan kelengkapan: tidak ada masalah. Siap dicetak.
       </p>
     );
   }
 
-  const renderGroup = (title: string, subtitle: string, items: Issue[], tone: "error" | "warning") => {
+  const summary = [
+    publishErrors.length > 0 && `${publishErrors.length} wajib`,
+    auditSuggestions.length > 0 && `${auditSuggestions.length} saran`,
+  ].filter(Boolean).join(" · ");
+
+  const renderGroup = (title: string, items: Issue[], isError: boolean) => {
     if (items.length === 0) return null;
-    const isError = tone === "error";
     return (
-      <div className={cx("border-l-4 bg-surface p-4", isError ? "border-l-danger" : "border-l-decision")}>
-        <h3 className="text-lg font-semibold">
-          {title} ({items.length})
-        </h3>
-        <p className="mt-1 text-muted">{subtitle}</p>
-        <ul className="mt-3 border-t border-line">
-          {items.map((i, k) => (
-            <li key={`${i.code}-${k}`} className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-2">
-              <p className="min-w-0 flex-1 basis-60">
-                <span className={cx("mr-2 font-semibold", isError ? "text-danger" : "text-decision")}>
-                  {isError ? "Wajib" : "Saran"}
-                </span>
-                {i.message}
-              </p>
-              {(i.stepId || i.field || i.section) && (
-                <button className="btn" onClick={() => onGo(i)}>
-                  {i.stepId ? "Buka langkah" : "Buka informasi"}
-                </button>
-              )}
-            </li>
-          ))}
+      <div className={cx("border-l-4", isError ? "border-l-danger" : "border-l-decision")}>
+        <h3 className={cx("px-3 pt-2 text-xs font-semibold", isError ? "text-danger" : "text-decision")}>{title}</h3>
+        <ul className="divide-y divide-line">
+          {items.map((i, k) => {
+            const target = !!(i.stepId || i.field || i.section);
+            const text = <span className="min-w-0 flex-1">{i.message}</span>;
+            return (
+              <li key={`${i.code}-${k}`}>
+                {target ? (
+                  <button type="button" className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left" onClick={() => onGo(i)}>
+                    {text}
+                    <span aria-hidden className="text-lg text-action">›</span>
+                  </button>
+                ) : (
+                  <p className="px-3 py-2">{text}</p>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </div>
     );
   };
 
   return (
-    <section aria-label="Pemeriksaan kelengkapan" className="no-print mb-6 max-w-3xl space-y-4">
-      <div>
-        <h2 className="text-xl font-semibold">Pemeriksaan kelengkapan</h2>
-        <p className="mt-1 text-muted">
-          {publishErrors.length > 0 && `${publishErrors.length} syarat wajib terbit`}
-          {publishErrors.length > 0 && auditSuggestions.length > 0 && " · "}
-          {auditSuggestions.length > 0 && `${auditSuggestions.length} saran kelengkapan audit`}
-        </p>
-      </div>
-
-      {renderGroup(
-        "Syarat wajib terbit",
-        "Harus dipenuhi sebelum SOP diajukan atau diterbitkan sebagai dokumen terkendali.",
-        publishErrors,
-        "error"
-      )}
-
-      {renderGroup(
-        "Saran kelengkapan audit",
-        "Rekomendasi penguatan bukti keterlacakan dan kesiapan audit ISO 9001 (tidak memblokir cetak draf).",
-        auditSuggestions,
-        "warning"
-      )}
+    <section aria-label="Pemeriksaan kelengkapan" className="no-print mb-3 overflow-hidden rounded-lg border border-line bg-surface text-sm">
+      <h2>
+        <button type="button" className="flex min-h-12 w-full items-center gap-3 px-3 text-left" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          <span aria-hidden className={cx("h-2.5 w-2.5 shrink-0 rounded-full", publishErrors.length > 0 ? "bg-danger" : "bg-decision")} />
+          <span className="min-w-0 flex-1">
+            <span className="sr-only">Pemeriksaan kelengkapan: </span>
+            <span className="font-semibold">{summary}</span>
+          </span>
+          <span className="text-action">{open ? "Tutup" : "Lihat"}</span>
+        </button>
+      </h2>
 
       {confirming && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Lanjutkan mencetak?">
-          <button className="btn btn-primary" onClick={onPrintAnyway}>Cetak tetap</button>
-          <button className="btn" onClick={onDismiss}>Perbaiki dulu</button>
+        <div className="grid gap-2 border-t border-line bg-decision-soft p-3" role="group" aria-label="Lanjutkan mencetak?">
+          <p>{publishErrors.length > 0 ? "Syarat wajib belum lengkap." : "Masih ada saran yang belum dipenuhi."} Tetap cetak?</p>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" className="btn" onClick={() => { setOpen(true); onDismiss(); }}>Perbaiki dulu</button>
+            <button type="button" className="btn btn-primary" onClick={onPrintAnyway}>Cetak tetap</button>
+          </div>
+        </div>
+      )}
+
+      {open && (
+        <div className="divide-y divide-line border-t border-line">
+          {renderGroup("Wajib sebelum diajukan", publishErrors, true)}
+          {renderGroup("Saran untuk audit (tidak menghalangi cetak)", auditSuggestions, false)}
         </div>
       )}
     </section>

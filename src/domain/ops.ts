@@ -1,4 +1,4 @@
-import { uid, type Sop, type SopMeta, type SopView, type Step, type StepType } from "./sop";
+import { uid, type ExitSide, type Sop, type SopMeta, type SopView, type Step, type StepType } from "./sop";
 
 type TextPatch = Partial<Pick<Step, "text" | "label" | "actorId" | "completeness" | "duration" | "output" | "note" | "controlPoint" | "relatedDocIds">>;
 
@@ -113,7 +113,19 @@ export const setNext = (sop: Sop, id: string, to: string): Sop =>
   mapStep(sop, id, (s) => ({ ...s, next: to ? [{ to }] : [] }));
 
 export const setBranch = (sop: Sop, id: string, index: number, patch: { to?: string; label?: string }): Sop =>
-  mapStep(sop, id, (s) => ({ ...s, next: s.next.map((n, i) => (i === index ? { ...n, ...patch } : n)) }));
+  mapStep(sop, id, (s) => ({
+    ...s,
+    next: s.next.map((n, i) => {
+      if (i !== index) return n;
+      // tujuan berganti: pilihan garis lama tidak berlaku lagi
+      const base = patch.to !== undefined && patch.to !== n.to ? { to: n.to, label: n.label } : n;
+      return { ...base, ...patch };
+    }),
+  }));
+
+/** Atur garis flowchart satu cabang; `null` mengembalikannya ke otomatis. */
+export const setRoute = (sop: Sop, id: string, index: number, patch: { side?: ExitSide; marker?: boolean } | null): Sop =>
+  mapStep(sop, id, (s) => ({ ...s, next: s.next.map((n, i) => (i === index ? (patch ? { ...n, ...patch } : { to: n.to, ...(n.label !== undefined && { label: n.label }) }) : n)) }));
 
 export const addBranch = (sop: Sop, id: string): Sop =>
   mapStep(sop, id, (s) => ({ ...s, next: [...s.next, { to: "", label: "" }] }));

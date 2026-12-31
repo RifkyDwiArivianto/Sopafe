@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { labelFit, labelMetrics, layout, MIN_LABEL_FONT, type Layout } from "./layout";
 import { WORD_OVERFLOW, wrapLines } from "./text";
 import { build } from "./testing";
+import { TEMPLATES } from "../templates";
 
 /** Invarian yang harus berlaku untuk semua hasil layout. */
 function assertSane(l: Layout) {
@@ -223,5 +224,16 @@ describe("labelFit()", () => {
     const fit = labelFit("process", sop.steps[1].text, l.nodes.p.w, 11);
     expect(fit.lines.length * fit.lineH).toBeLessThanOrEqual(l.nodes.p.h - 8);
     assertSane(l);
+  });
+});
+
+describe("layout dokumen cetak", () => {
+  it("onePerRow: tiap langkah punya baris sendiri, dan panah maju selalu turun", () => {
+    for (const t of TEMPLATES) {
+      const L = layout(t.sop, { labeled: true, compact: true, onePerRow: true });
+      const rows = Object.values(L.nodes).map((n) => n.row);
+      expect(new Set(rows).size).toBe(t.sop.steps.length);
+      for (const e of L.edges.filter((e) => !e.back)) expect(L.nodes[e.to].row).toBeGreaterThan(L.nodes[e.from].row);
+    }
   });
 });

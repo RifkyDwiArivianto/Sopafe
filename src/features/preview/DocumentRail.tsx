@@ -183,6 +183,12 @@ function Tampilan({ info, actorCount, onView, onReset, readOnly }: Pick<Props, "
       </fieldset>
 
       <fieldset className="dv-set">
+        <legend>Garis flowchart</legend>
+        <Switch label="Penanda antarhalaman" hint="Tulis ke/dari saat garis pindah halaman" checked={show.pageMarkers} disabled={readOnly} onChange={(v) => setShow({ pageMarkers: v })} />
+        <Switch label="Ringkas garis kembali yang jauh" hint="Ganti garis panjang dengan ke/dari, juga di tab Prosedur" checked={show.loopMarkers} disabled={readOnly} onChange={(v) => setShow({ loopMarkers: v })} />
+      </fieldset>
+
+      <fieldset className="dv-set">
         <legend className="sr-only">Pengaturan awal</legend>
         <button type="button" className="btn w-full" disabled={readOnly} onClick={onReset}>Kembalikan ke standar</button>
       </fieldset>
