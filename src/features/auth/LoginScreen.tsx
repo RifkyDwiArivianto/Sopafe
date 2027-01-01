@@ -78,6 +78,11 @@ export default function LoginScreen() {
           <header>
             <h1 className="serif text-3xl font-semibold">Masuk ke Sopafe</h1>
             <p className="mt-2 text-muted">{IS_DEMO ? "Ini versi demo. Klik kolom email untuk memilih akun." : "Gunakan akun yang dibuat oleh administrator."}</p>
+            {IS_DEMO && (
+              <p className="mt-3 rounded-lg border border-line bg-paper p-3 text-sm text-muted">
+                Data demo dikembalikan ke awal setiap hari sekitar pukul 00.00–01.00 WIB. Jangan simpan SOP penting di sini.
+              </p>
+            )}
           </header>
 
           {!ready || account ? (

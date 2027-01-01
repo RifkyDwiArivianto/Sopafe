@@ -1,6 +1,6 @@
 # Dokumentasi Mekanisme Sopafe
 
-Diperbarui dari kode repositori saat ini. 307 tes unit lulus saat dijalankan dengan `npm run check`.
+Disusun dari kode di `Sopafe-cabut.zip`. Kode tidak diubah. 294 tes bawaan lulus saat dijalankan di salinan terpisah.
 
 Tanda **⚠** = perilaku kode berbeda dari teks aplikasi atau dari dugaan yang wajar (diringkas di bagian 8).
 
@@ -208,7 +208,7 @@ Berlaku untuk siapa pun yang tidak boleh menyunting: SOP sedang diajukan, Berlak
 - Hanya Pemilik, hanya saat revisi berstatus Draf.
 - Konfirmasi dua klik ("Ya, buang draf revisi").
 - Draf dibuang, SOP kembali ke versi Berlaku.
-- Tercatat di Log Aktivitas sebagai `draft-deleted` ("Revisi vX dibatalkan").
+- ⚠ Tidak tercatat di Log Aktivitas.
 - Bila revisi sedang diproses, tarik atau tolak dulu.
 
 ### 3.4 Lihat / cetak versi
@@ -236,7 +236,7 @@ Berlaku untuk siapa pun yang tidak boleh menyunting: SOP sedang diajukan, Berlak
 | Tercetak di PDF | **Ya** | **Tidak** |
 | Sifat | Mengikuti versi dokumen | Hanya bertambah |
 
-**Kejadian yang dicatat:** SOP dibuat, nomor diberikan, isian diubah, diajukan, disetujui, ditolak, ditarik, diterbitkan, dicabut, versi dibuat, versi dipulihkan, draf dibuat, draf dihapus, dibagikan, izin diubah, izin dicabut, dicetak, diekspor, diimpor, kepemilikan dialihkan, pemeriksa/pengesah diganti.
+**Kejadian yang dicatat:** SOP dibuat, nomor diberikan, isian diubah, diajukan, disetujui, ditolak, ditarik, diterbitkan, dicabut, versi dibuat, draf dihapus, dibagikan, izin diubah, izin dicabut, dicetak, diekspor, diimpor, kepemilikan dialihkan, pemeriksa/pengesah diganti.
 
 - Perubahan isian dicatat setelah berhenti mengetik 4 detik.
 - Entri identik berurutan digabung di tampilan, mis. "(3×)".
@@ -386,7 +386,7 @@ Ekspor PDF = dialog cetak browser. Tidak ada ekspor Word.
 
 | Bisa diubah | Pilihan |
 |---|---|
-| Orientasi prosedur | Selalu otomatis (1–2 pelaksana potret, ≥3 lanskap) |
+| Orientasi prosedur | Otomatis, Potret, Lanskap |
 | Huruf | Bawaan, Times, Arial |
 | Ukuran | 8–12 pt (potret dibatasi 10 pt); bawaan 9 |
 | Kerapatan | Rapat, Normal, Lega |
@@ -398,13 +398,6 @@ Ekspor PDF = dialog cetak browser. Tidak ada ekspor Word.
 - ⚠ Mematikan "Ruang tanda tangan basah" menghilangkan **seluruh Lembar Pengesahan**, termasuk tanda tangan digital, padahal teks aplikasi menyebut cap digital tetap dicetak.
 - Baris flowchart tidak dipotong antarhalaman.
 - Ctrl+P mencatat "dicetak" walau dialog cetak lalu dibatalkan.
-
-### 6.6 Tabel prosedur di dokumen cetak
-
-- Tiap langkah punya barisnya sendiri dan berurutan ke bawah; cabang sejajar tidak digabung dalam satu baris.
-- Panah yang menyeberang halaman tidak digambar sebagai garis terpotong: asal diberi penanda "ke N", tujuan diberi "dari N".
-- Dua pilihan per SOP (panel Tampilan; di HP pada tab Cetak): "Penanda antarhalaman" (bawaan nyala) dan "Ringkas garis kembali yang jauh" (bawaan mati, juga berlaku di flowchart editor). Garis kembali selalu masuk dari samping simbol tujuan.
-- Atur satu garis (hanya saat menyunting, bukan mode baca): ketuk/klik garis di flowchart editor, pilih sisi keluar (Kiri/Bawah/Kanan; sisi yang dipakai cabang lain nonaktif) dan "Garis penuh" atau penanda "ke N"; "Kembalikan ke otomatis" menghapus pilihan. Yang disimpan hanya pilihannya (bukan posisi), berlaku juga di PNG dan PDF, dan gugur bila tujuan cabang diganti. Garis penuh yang menyeberang halaman tetap diberi penanda bila "Penanda antarhalaman" nyala.
 
 ---
 
@@ -489,9 +482,10 @@ Ekspor PDF = dialog cetak browser. Tidak ada ekspor Word.
 | 3 | "Ruang tanda tangan basah" mati = Lembar Pengesahan hilang | Baca kode |
 | 4 | Panduan menyebut buat/ganti nama/duplikat draf, tetapkan versi, dan pulihkan versi; **tidak ada tombolnya** (fungsinya ada di kode) | Baca kode |
 | 5 | Pesan impor menyuruh Urungkan, padahal tidak bisa | Baca kode |
-| 6 | Status "Menunggu pengesahan" tercetak "DISETUJUI" | Baca kode |
-| 7 | Distribusi dokumen Dicabut tertulis "(draf)" | Baca kode |
-| 8 | Log cetak memakai versi dokumen aktif, bukan versi yang dilihat | Baca kode |
+| 6 | Batalkan revisi tidak tercatat di Log | Baca kode |
+| 7 | Status "Menunggu pengesahan" tercetak "DISETUJUI" | Baca kode |
+| 8 | Distribusi dokumen Dicabut tertulis "(draf)" | Baca kode |
+| 9 | Log cetak memakai versi dokumen aktif, bukan versi yang dilihat | Baca kode |
 
 "Baca kode" berarti belum dicoba di browser.
 
@@ -584,3 +578,10 @@ flowchart TD
   L --> P
   P -- Tidak --> A["Admin mengalihkan ke SPV atau Manager aktif"]
 ```
+
+## Tabel prosedur di dokumen cetak
+
+- Tiap langkah punya barisnya sendiri dan berurutan ke bawah; cabang sejajar tidak digabung dalam satu baris.
+- Panah yang menyeberang halaman tidak digambar sebagai garis terpotong: asal diberi penanda "ke N", tujuan diberi "dari N".
+- Dua pilihan per SOP (panel Tampilan; di HP pada tab Cetak): "Penanda antarhalaman" (bawaan nyala) dan "Ringkas garis kembali yang jauh" (bawaan mati, juga berlaku di flowchart editor). Garis kembali selalu masuk dari samping simbol tujuan.
+- Atur satu garis (hanya saat menyunting, bukan mode baca): ketuk/klik garis di flowchart editor, pilih sisi keluar (Kiri/Bawah/Kanan; sisi yang dipakai cabang lain nonaktif) dan "Garis penuh" atau penanda "ke N"; "Kembalikan ke otomatis" menghapus pilihan. Yang disimpan hanya pilihannya (bukan posisi), berlaku juga di PNG dan PDF, dan gugur bila tujuan cabang diganti. Garis penuh yang menyeberang halaman tetap diberi penanda bila "Penanda antarhalaman" nyala.

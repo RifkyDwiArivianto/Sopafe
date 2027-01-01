@@ -92,7 +92,7 @@ export interface DocInfo {
 export function docInfo(sop: Sop): DocInfo {
   const view = resolveView(sop.view);
   const n = Math.max(1, sop.actors.length);
-  const orient = n <= 2 ? "portrait" : "landscape";
+  const orient = view.orientation === "auto" ? (n <= 2 ? "portrait" : "landscape") : view.orientation;
   const portrait = orient === "portrait";
   const { w: pw, h: ph } = PAGE[orient];
 
